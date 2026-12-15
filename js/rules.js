@@ -20,8 +20,8 @@ function newDrive() {
   TRAFFIC.reset();
 }
 
-function check(area, label, ok, why) { S.checks.push({ area, label, ok, why }); HUD.log(ok ? 'good' : 'err', ok ? label : `${label}: ${why}`); }
-function fail(label) { S.fails.push(label); (S.failPos = S.failPos || []).push([label, +P.x.toFixed(1), +P.z.toFixed(1), +(P.vx * 3.6).toFixed(0), S.phase]); HUD.log('fail', 'Fail item: ' + label); if (mode === 'test') HUD.finish('Test ended: fail item'); }
+function check(area, label, ok, why) { if (S.done) return; S.checks.push({ area, label, ok, why }); HUD.log(ok ? 'good' : 'err', ok ? label : `${label}: ${why}`); }
+function fail(label) { if (S.done) return; S.fails.push(label); (S.failPos = S.failPos || []).push([label, +P.x.toFixed(1), +P.z.toFixed(1), +(P.vx * 3.6).toFixed(0), S.phase]); HUD.log('fail', 'Fail item: ' + label); if (mode === 'test') HUD.finish('Test ended: fail item'); }
 function offRoute(msg) { S.offRoute = msg; HUD.finish('Off route'); }
 function once(k, t) { if (!S.said[k]) { S.said[k] = 1; HUD.say(t); } }
 

@@ -117,4 +117,4 @@ engine.runRenderLoop(() => {
 addEventListener('resize', () => engine.resize());
 $('#load').remove(); $('#start').hidden = false;
 // test hooks (used by tests/autopilot.js)
-window.__sim = { step, stepView, P, get S() { return S; }, KEYS, TRAFFIC, GAME, scene, engine, get running() { return running; } };
+window.__sim = { step, stepView, P, HUD, get S() { return S; }, KEYS, TRAFFIC, GAME, scene, engine, get running() { return running; } };

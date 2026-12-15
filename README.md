@@ -82,21 +82,33 @@ The car physics is a custom model rather than Rapier. A bicycle model with a tyr
 
 ## Tests
 
-`tests/autopilot.js` drives the route with a scripted driver in headless Chrome and prints the examiner's marks. Scenarios:
-
-| Scenario | What it does |
-| --- | --- |
-| `good` | A clean drive |
-| `nostop` | Rolls through the stop sign |
-| `speed` | Drives over the limit |
-| `nocheck` | Skips the move-off checks |
-| `nogw` | Skips giving way at the roundabout |
-| `test` | A clean drive in test mode |
-
-Example run:
+`tests/run.js` runs the whole suite in headless Chrome in about 10 seconds. It stops rendering and steps the simulation directly. A scripted driver in `tests/driver.js` drives the route in many different ways, and the runner checks the examiner's marks for each one.
 
 ```sh
-npm i -D playwright
-node tests/autopilot.js good
-# offline: BABYLON_JS=/path/to/babylon.js node tests/autopilot.js good
+npm install
+npx playwright install chromium
+npm test                       # everything
+node tests/run.js stop         # only scenarios whose name contains "stop"
+node tests/run.js physics      # only the vehicle physics checks
+# offline: BABYLON_JS=/path/to/babylon.js npm test
 ```
+
+GitHub Actions runs the suite on every push.
+
+**Coverage (48 checks):**
+
+| Area | What is checked |
+| --- | --- |
+| Clean drives | Practice mode, test mode, and at 30 km/h |
+| Moving off | No indicator, no mirror or head check, mirror but no head check, all skipped |
+| Stop sign | Rolling through, stopping 30 m short and then rolling, pulling out in front of cross traffic |
+| Left turn | Late indicator, no indicator, no mirror check |
+| Speed | 60 km/h (fail), a brief 55 km/h (allowed), holding 52 km/h (allowed) |
+| Roundabout | No right indicator, no right mirror, cutting in front of a circulating car, no left indicator or mirror before exiting, indicator left on, going the wrong way round |
+| Route | Turning right, going straight, taking the first or second exit (off route) |
+| Vehicle control | Mounting the kerb, hitting a parked car |
+| Test mode | The drive ends at the first fail item, and nothing is marked after that |
+| Hints | The card pauses the drive and closing it resumes. Steps tick when done and light up while their key is pressed. Test mode shows no hints. |
+| Physics | Idle creep, holding on the brake, 0 to 50 km/h, upshifts, stopping distance from 50 km/h, reverse engagement and speed limit, no reverse while moving, steering direction, cornering grip limit, handbrake, top speed and top gear |
+
+**Scoring note:** this short route has only 9 checks and a pass needs 90%. One missed check (8 of 9, 89%) therefore fails the drive, which is harsher than the real 25-zone test. The tests assert this current rule.

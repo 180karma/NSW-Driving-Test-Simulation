@@ -10,10 +10,10 @@ const PHYS = (() => {
     rw: 0.31, fd: 4.06, gears: [3.4, 2.0, 1.37, 1.03, 0.8], rev: 3.2, eff: 0.88,
     idle: 780, red: 6300, stall: 2300,          // engine speeds (rpm)
     maxSteer: 0.56, ratio: 15.5,                 // road-wheel lock (rad) and steering ratio
-    cda: 0.66, crr: 0.013, brakeMax: 10500, creep: 520,
+    cda: 0.66, crr: 0.013, brakeMax: 10500, creep: 520, revMax: 3.6,
   };
   const L = C.a + C.b;
-  const torque = rpm => { const x = Math.min(rpm, C.red) / 1000; return Math.max(0, 0.78 * (118 + 42 * x - 4.8 * x * x)); };
+  const torque = rpm => { const x = Math.min(rpm, C.red) / 1000; return Math.max(0, 0.5 * (118 + 42 * x - 4.8 * x * x)); };
 
   function create() {
     return { x: 0, z: 0, psi: 0, vx: 0, vy: 0, r: 0, delta: 0, thr: 0, brk: 0, gear: 1, dir: 1, rpm: C.idle,
@@ -53,10 +53,12 @@ const PHYS = (() => {
     const wheelRpm = sp / C.rw * 60 / (2 * Math.PI), coupled = wheelRpm * ratio * C.fd;
     const slipRpm = C.idle + P.thr * (C.stall - C.idle);
     P.rpm = Math.max(coupled, slipRpm * Math.max(0, 1 - coupled / slipRpm * 0.8), C.idle);
-    const mult = 1 + 0.9 * Math.max(0, 1 - coupled / Math.max(slipRpm, 1)); // torque converter multiplication
+    const mult = 1 + 0.6 * Math.max(0, 1 - coupled / Math.max(slipRpm, 1)); // torque converter multiplication
     let Fx = 0;
     if ((dir > 0 && vx >= -0.2) || (dir < 0 && vx <= 0.2)) {
-      Fx += dir * torque(P.rpm) * P.thr * ratio * C.fd * C.eff * mult / C.rw;
+      // reverse is held to walking-to-jogging pace, as a learner would use it
+      const revCut = dir < 0 ? Math.max(0, Math.min(1, (C.revMax - sp) / 1.5)) : 1;
+      Fx += dir * torque(P.rpm) * P.thr * ratio * C.fd * C.eff * mult / C.rw * revCut;
       if (P.thr < 0.05 && P.brk < 0.05 && sp < 2.2) Fx += dir * C.creep * (1 - sp / 2.2);    // idle creep in gear
       if (P.thr < 0.05 && sp > 2.5) Fx -= Math.sign(vx) * Math.min(260, 55 * sp);           // engine braking
     }
