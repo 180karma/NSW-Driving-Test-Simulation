@@ -64,14 +64,20 @@ const HUD = (() => {
 
   function finish(title) {
     if (S.done) return; S.done = true; GAME.stop();
-    const minor = S.checks, ok = minor.filter(c => c.ok).length, pct = minor.length ? Math.round(ok / minor.length * 100) : 0;
-    const passed = !S.offRoute && !S.fails.length && pct >= 90 && title === 'Drive complete';
+    const sc = score(), passed = !S.offRoute && !S.fails.length && sc.pct >= 90 && title === 'Drive complete';
+    S.result = { title, passed, ...sc };
     const rt = $('#rTitle'); rt.textContent = title; const tag = document.createElement('span'); tag.className = 'tag ' + (passed ? 'pass' : 'failt'); tag.textContent = passed ? 'Pass' : 'Fail'; rt.append(tag);
     $('#rSub').textContent = (S.offRoute || (S.fails.length ? `${S.fails.length} fail item${S.fails.length > 1 ? 's' : ''}.` : 'No fail items.')) + (mode === 'test' ? ' Test mode.' : ' Practice mode.');
-    $('#score').textContent = minor.length ? `${pct}% of checks (${ok} of ${minor.length})` : 'No checks reached';
+    $('#score').textContent = `${sc.pct}% (${sc.actual} of ${sc.possible} marks)`;
     let h = '';
-    if (S.fails.length) h += '<h2>Fail items</h2><ul>' + S.fails.map(f => `<li class="fail">${esc(f)}</li>`).join('') + '</ul>';
-    if (minor.length) h += '<h2>Checks</h2><ul>' + minor.map(c => `<li class="${c.ok ? 'ok' : 'bad'}">${esc(c.label)}${c.ok ? '' : `<em>${esc(c.why)}</em>`}</li>`).join('') + '</ul>';
+    if (S.failItems.length) h += '<h2>Fail items</h2><ul>' + S.failItems.map(f => `<li class="fail">${esc(f.label)}<em>fail item ${f.item}, ${esc(f.zone.toLowerCase())}</em></li>`).join('') + '</ul>';
+    const cell = (z, a) => a === 'H' || a === 'R' ? (z.box.H ? (a === 'H' || z.box.R ? '✓' : '○') : '–') : (z.box[a] ? '✓' : '○');
+    h += '<h2>Zones</h2><div class="scroll"><table class="zt"><thead><tr><th>Zone</th>' + AREAS.map(a => `<th title="${AREA_NAMES[a]}">${a}</th>`).join('') + '</tr></thead><tbody>'
+      + S.zones.map(z => `<tr><td>${z.i + 1}. ${esc(z.name)}</td>` + AREAS.map(a => { const c = cell(z, a); return `<td class="${c === '○' ? 'miss' : ''}">${c}</td>`; }).join('') + '</tr>').join('') + '</tbody></table></div>';
+    const whys = S.zones.flatMap(z => Object.entries(z.why).map(([a, w]) => `<li class="bad">${esc(z.name)}, ${esc(AREA_NAMES[a].toLowerCase())}<em>${esc(w)}</em></li>`));
+    if (whys.length) h += '<ul>' + whys.join('') + '</ul>';
+    h += '<p class="legend">S speed management, P road position, D decision making, H hazard present, R responding to hazards, C vehicle control. ✓ shown, ○ not shown, – no hazard in that zone.</p>';
+    if (S.checks.length) h += `<h2>Signals and observation</h2><p class="legend">Signal errors: ${S.counts.signal}. Observation errors: ${S.counts.obs}. Three of either kind is a fail item.</p><ul>` + S.checks.map(c => `<li class="${c.ok ? 'ok' : 'bad'}">${esc(c.label)}${c.ok ? '' : `<em>${esc(c.why)}</em>`}</li>`).join('') + '</ul>';
     $('#rBody').innerHTML = h; $('#hint').hidden = true; $('#res').hidden = false; $('#hud').hidden = true;
     say(passed ? 'That is the end of the drive. Well done.' : 'That is the end of the drive.');
   }

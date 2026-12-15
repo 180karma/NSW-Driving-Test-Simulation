@@ -40,6 +40,7 @@
         <li><kbd>A</kbd><kbd>D</kbd> steer</li>
         <li><kbd>Q</kbd><kbd>E</kbd> left and right indicator</li>
         <li><kbd>Space</kbd> handbrake</li>
+        <li><kbd>Shift</kbd>+<kbd>S</kbd> emergency stop</li>
         <li><kbd>1</kbd> left shoulder check</li>
         <li><kbd>2</kbd> left mirror</li>
         <li><kbd>3</kbd> rear-view mirror</li>
@@ -47,12 +48,12 @@
         <li><kbd>5</kbd> right shoulder check</li>
         <li><kbd>R</kbd> restart, <kbd>V</kbd> examiner voice on or off</li>
       </ul>
-      <p style="margin:0 0 8px">Hold a check key for a moment to make it count. In practice mode a hint card pauses the drive before each manoeuvre; close it and the steps stay at the top of the screen, lighting up as you do them. Test mode gives no hints and ends the drive at the first fail item, as on the real test.</p>
+      <p style="margin:0 0 8px">Hold a check key for a moment to make it count. In practice mode a hint card pauses the drive before each manoeuvre; close it and the steps stay at the top of the screen, lighting up as you do them. Test mode gives no hints. Like the real test, most fail items are recorded and the drive goes on; a crash or failing to give way ends it.</p>
       <div class="btns">
         <button id="bPrac">Start practice drive</button>
         <button id="bTest" class="alt">Start test drive</button>
       </div>
-      <p class="note">Prototype. Rules are simplified and some thresholds are guesses, such as the 3-second give-way gap. Speeding fails at 3 km/h or more over the limit held for 2 seconds. The car is an automatic. Needs a keyboard.</p>
+      <p class="note">Prototype. Rules are simplified and some thresholds are guesses, such as the 3-second give-way gap. Speeding fails at 3 km/h or more over the limit held for 2 seconds. Test mode ends early only for a crash or failing to give way, like the real test. The car is an automatic. Needs a keyboard.</p>
     </div>
   </div>
 </div>
@@ -75,7 +76,7 @@
       <div id="score"></div>
       <div id="rBody"></div>
       <div class="btns"><button id="bAgain">Drive again</button><button id="bMenu" class="alt">Change mode</button></div>
-      <p class="note">Simplified scoring: the real test marks 25 zones and needs 90% with no fail items. Here each check on this short route counts once.</p>
+      <p class="note">Scored like the real test: each zone is marked for speed, position, decisions, hazards and control, and a pass needs 90% of the marks with no fail items. Three missed signals or three missed observation checks is a fail item. This route has 7 zones; the real test has 25.</p>
     </div>
   </div>
 </div>

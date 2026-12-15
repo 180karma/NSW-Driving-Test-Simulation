@@ -71,3 +71,9 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--sky);text-align:center}
 @media(max-width:640px){#log{display:none}#looks span{padding:2px 5px}#say{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.chip{transition:none}.chip.live{transform:none}}
+.zt{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
+.zt th,.zt td{border-bottom:1px solid #e3e8ef;padding:5px 6px;text-align:center}
+.zt th:first-child,.zt td:first-child{text-align:left}
+.zt td.miss{color:#c27c00;font-weight:800}
+.legend{font-size:13px;color:#4a5668;margin:4px 0 8px}
+.scroll{overflow-x:auto}

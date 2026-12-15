@@ -73,7 +73,7 @@ function stepView(dt) {
 // ---------- loop ----------
 function step(dt) {
   S.t += dt;
-  const inp = { up: KEYS.w || KEYS.arrowup, down: KEYS.s || KEYS.arrowdown, left: KEYS.a || KEYS.arrowleft, right: KEYS.d || KEYS.arrowright, hand: KEYS[' '] };
+  const inp = { up: KEYS.w || KEYS.arrowup, down: KEYS.s || KEYS.arrowdown, left: KEYS.a || KEYS.arrowleft, right: KEYS.d || KEYS.arrowright, hand: KEYS[' '], hard: KEYS.shift };
   PHYS.step(P, inp, dt, window.__auto ? P.autoDelta : null);
   TRAFFIC.step(dt, P);
   stepRules(dt);

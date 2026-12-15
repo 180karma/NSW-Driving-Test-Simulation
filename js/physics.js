@@ -20,13 +20,17 @@ const PHYS = (() => {
       ax: 0, ay: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, bump: 0, offRoad: false, v: 0 };
   }
 
-  // in: {up, down, left, right, hand} booleans; up drives in the selected direction, down brakes; steerOverride: road-wheel angle or null
+  // in: {up, down, left, right, hand, hard} booleans; up drives in the selected direction, down brakes; steerOverride: road-wheel angle or null
   function step(P, inp, dt, steerOverride) {
     const sub = 4, h = dt / sub;
     // pedals ramp like a foot, not a switch
     const gas = inp.up, brake = inp.down;
     P.thr += ((gas ? 1 : 0) - P.thr) * Math.min(1, dt * (gas ? 3.5 : 8));
-    P.brk += ((brake ? 1 : 0) - P.brk) * Math.min(1, dt * (brake ? 5 : 9));
+    P.brakeHold = brake ? (P.brakeHold || 0) + dt : 0;
+    // Keyboard brake: a tap brakes gently, a hold firmly (about 5.5 m/s²); full pressure with Shift held (emergency stop) or after a 2.5 s hold.
+    const bh = P.brakeHold || 0;
+    const brkTgt = !brake ? 0 : inp.hard ? 1 : Math.min(1, 0.45 + 0.25 * Math.min(bh, 1.2) / 1.2 + 0.3 * Math.max(0, bh - 2.5) / 1.0);
+    P.brk += (brkTgt - P.brk) * Math.min(1, dt * (brake ? 6 : 9));
 
     // steering: rate-limited, speed-sensitive lock, self-centring
     const sp = Math.abs(P.vx), lock = C.maxSteer / (1 + sp / 11);
@@ -63,7 +67,7 @@ const PHYS = (() => {
       if (P.thr < 0.05 && sp > 2.5) Fx -= Math.sign(vx) * Math.min(260, 55 * sp);           // engine braking
     }
     if (dir > 0) {
-      const up = 1900 + 2900 * P.thr, down = 1050 + 1300 * P.thr;
+      const up = 1800 + 1900 * P.thr, down = 1000 + 1000 * P.thr;   // relaxed shift map, like a learner's automatic
       if (P.rpm > up && P.gear < 5 && coupled > up) P.gear++;
       else if (coupled < down && P.gear > 1) P.gear--;
     }

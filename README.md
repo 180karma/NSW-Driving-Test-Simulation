@@ -2,7 +2,7 @@
 
 A first-person 3D driving prototype for practising the NSW practical driving test. It runs in the browser with [Babylon.js](https://www.babylonjs.com/) and has no build step.
 
-The route is short. You move off from the kerb, stop at a stop sign and turn left, then take the third exit at a roundabout with traffic on it. A simulated examiner marks fail items and checks as you drive.
+The route is short. You move off from the kerb, stop at a stop sign and turn left, then take the third exit at a roundabout with traffic on it. A simulated examiner scores the drive in zones, the way a TfNSW testing officer does.
 
 ## Run it
 
@@ -20,7 +20,8 @@ python3 -m http.server
 
 | Key | Action |
 | --- | --- |
-| W / S | Accelerate / brake |
+| W / S | Accelerate / brake (tap to brake gently, hold to brake firmly) |
+| Shift + S | Emergency stop (full brake) |
 | A / D | Steer |
 | G | Switch between drive and reverse (when stopped) |
 | Q / E | Left / right indicator |
@@ -33,34 +34,58 @@ python3 -m http.server
 ## Modes
 
 - **Practice:** a hint card pauses the drive before each manoeuvre. After you close it, its steps stay in a small bar at the top. A step lights up while you press its key and gets a tick once it is done. Fail items are logged and the drive continues.
-- **Test:** no hints. The drive ends at the first fail item, as on the real test.
+- **Test:** no hints. As on the real test, the drive ends early only for an unsafe fail item: failing to give way or a collision. Other fail items are recorded and the drive goes on.
 
-## What the examiner marks
+## How the drive is scored
 
-Fail items:
+The route is split into 7 zones, like the 25 zones of the real test:
 
-- Not stopping at the stop sign
-- Not giving way at the stop sign or the roundabout
-- Speeding (3 km/h or more over the limit, held for 2 seconds)
-- Mounting the kerb
-- A collision
-- Driving the wrong way around the roundabout
+1. Moving off
+2. Approach to the stop sign
+3. Stop sign and left turn
+4. Road to the roundabout
+5. Roundabout approach and entry
+6. Around the roundabout and exit
+7. Road ahead
 
-Checks:
+Each zone marks the real test's assessment areas: **S** speed management, **P** road position, **D** decision making, **H** hazard present, **R** responding to hazards, and **C** vehicle control. H and R only count in a zone where a hazard is present: here, cross traffic at the stop sign or a car on the roundabout. The score is the marks shown divided by the marks possible.
 
-- Indicating in time
-- Mirror and head checks before moving off, turning, entering the roundabout and exiting it
-- Cancelling the indicator after the exit
+**A pass needs 90% or more and no fail items.** The results card shows the zone table, each lost mark with its reason, and every signal and observation check.
 
-**Guessed thresholds** (not yet confirmed against the TfNSW guide):
+What loses a zone mark:
 
-- A gap of under 3 seconds counts as failing to give way.
-- Indicators need to be on for 2 seconds before a turn.
-- Mirror checks count if done in the last 10 seconds, or 6 seconds before an exit.
-- A stop counts if the front of the car stops within 9 m of the line.
-- A pass needs 90% of checks and no fail items.
+| Area | Lost when |
+| --- | --- |
+| S | Over 50 km/h for more than 1 s (below the fail-item margin); more than 20 km/h under the limit for 6 s on a clear straight; entering the roundabout above 30 km/h |
+| P | More than 1.3 m off the lane centre for 1.5 s on a straight; stopping more than 1 m short of the stop line; turning into the wrong side; driving over the roundabout apron |
+| D | Accepting a gap of under 3 s at the stop sign or roundabout |
+| R | Not responding to a hazard (a gap of under 2 s) |
+| C | Revs over 4,000 rpm; braking harder than 6 m/s² for more than 0.3 s; touching the kerb |
 
-The real test marks 25 zones, so this scoring is a simplification.
+Fail items (numbers from the TfNSW Guide to the Driving Test):
+
+| Item | Fail item | Ends the test |
+| --- | --- | --- |
+| 1 | Not stopping at the stop sign | No |
+| 2 | Failing to give way (a gap under 2 s) | Yes |
+| 3 | A collision | Yes |
+| 3 | Mounting the kerb | No |
+| 4 | Driving the wrong way around the roundabout | No |
+| 5 | Speeding: 3 km/h or more over the limit for over 2 s | No |
+| 12 | Three signal errors | No |
+| 19 | Three observation errors | No |
+
+Signal checks: indicating for 5 s before moving off, 3 s before the left turn and before entering the roundabout, indicating left before the exit, and cancelling it afterwards. Observation checks: mirror and head check before moving off, looking both ways at the stop sign, and mirror checks before each turn and exit. One or two missed checks only show on the card. The third of either kind is a fail item.
+
+**Guessed thresholds** (not in the TfNSW guide; to confirm):
+
+- Turn signals need 3 s. (Moving off needs 5 s, which is official.)
+- A gap of under 3 s loses the D mark; under 2 s is a failure to give way.
+- Revs over 4,000 rpm and braking over 6 m/s² lose the C mark.
+- More than 20 km/h under the limit for 6 s on a clear road loses the S mark.
+- The 2 s hold on the speeding fail item. (The 3 km/h margin was decided by the project owner.)
+- The H mark counts as shown whenever a hazard is present. Whether it should score at all is still open.
+- Mirror checks count if done in the last 10 s, or 6 s before an exit.
 
 ## Code layout
 
@@ -72,8 +97,8 @@ The real test marks 25 zones, so this scoring is a simplification.
 | `js/vehicles.js` | Car bodies, the player's cockpit, steering wheel, mirrors (render targets), instrument cluster, nav screen |
 | `js/physics.js` | Vehicle dynamics: bicycle model with tyre slip and grip limits, weight transfer, automatic gearbox with torque converter, brakes, drag |
 | `js/traffic.js` | Traffic cars and their give-way behaviour |
-| `js/rules.js` | Route phases, fail items, checks, practice hints |
-| `js/hud.js` | HUD, examiner voice, hint card and bar, results |
+| `js/rules.js` | Route phases, zones and zone marks, fail items, signal and observation checks, practice hints |
+| `js/hud.js` | HUD, examiner voice, hint card and bar, results card with the zone table |
 | `js/main.js` | Input, audio, game loop, driver's view, post-processing |
 
 The scripts are classic scripts that share one global scope, loaded in the order shown in `index.html`.
@@ -95,20 +120,20 @@ node tests/run.js physics      # only the vehicle physics checks
 
 GitHub Actions runs the suite on every push.
 
-**Coverage (48 checks):**
+**Coverage (60 checks):**
 
 | Area | What is checked |
 | --- | --- |
-| Clean drives | Practice mode, test mode, and at 30 km/h |
-| Moving off | No indicator, no mirror or head check, mirror but no head check, all skipped |
-| Stop sign | Rolling through, stopping 30 m short and then rolling, pulling out in front of cross traffic |
-| Left turn | Late indicator, no indicator, no mirror check |
-| Speed | 60 km/h (fail), a brief 55 km/h (allowed), holding 52 km/h (allowed) |
-| Roundabout | No right indicator, no right mirror, cutting in front of a circulating car, no left indicator or mirror before exiting, indicator left on, going the wrong way round |
+| Clean drives | Practice mode, test mode, and at 35 km/h: 100% with no lost marks |
+| Moving off | No indicator, no mirror or head check, mirror but no head check |
+| Stop sign | Rolling through, stopping 30 m short and then rolling, stopping 3 m short of the line, braking late and hard, accepting a 2.6 s gap (D lost), pulling out in front of cross traffic (fail item 2) |
+| Left turn | Late indicator, no mirror check, not looking both ways, no checks at all |
+| Speed | 60 km/h (fail item 5), a brief 55 km/h and a steady 52 km/h (S mark lost, no fail item), crawling at 20 km/h (S lost on each straight) |
+| Road position | Drifting towards the centre line (P lost) |
+| Roundabout | No right indicator, no right mirror, a 2.5 s gap (D lost), cutting in front of a circulating car (fail item 2), no left mirror before exiting, indicator left on, going the wrong way round |
+| Error counts | Two signal errors still pass; three signal errors give fail item 12; three observation errors give fail item 19 |
 | Route | Turning right, going straight, taking the first or second exit (off route) |
 | Vehicle control | Mounting the kerb, hitting a parked car |
-| Test mode | The drive ends at the first fail item, and nothing is marked after that |
+| Test mode | A rolled stop and speeding are recorded and the drive goes on; cutting in and a collision end the test |
 | Hints | The card pauses the drive and closing it resumes. Steps tick when done and light up while their key is pressed. Test mode shows no hints. |
-| Physics | Idle creep, holding on the brake, 0 to 50 km/h, upshifts, stopping distance from 50 km/h, reverse engagement and speed limit, no reverse while moving, steering direction, cornering grip limit, handbrake, top speed and top gear |
-
-**Scoring note:** this short route has only 9 checks and a pass needs 90%. One missed check (8 of 9, 89%) therefore fails the drive, which is harsher than the real 25-zone test. The tests assert this current rule.
+| Physics | Idle creep, holding on the brake, 0 to 50 km/h, upshifts, stopping distance from 50 km/h, reverse engagement and speed limit, no reverse while moving, steering direction, cornering grip limit, revs under 4,000 rpm, a gentle brake tap, handbrake, top speed and top gear |
