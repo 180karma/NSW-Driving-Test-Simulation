@@ -1,0 +1,79 @@
+// On-screen HUD, examiner voice, hint card and hint bar, and the results card.
+'use strict';
+const HUD = (() => {
+  let voice = true;
+  const LOOKS = [['1', 'Left shoulder', 1.95, 0, 1.15], ['2', 'Left mirror', 1.02, -0.09, 0.5], ['3', 'Rear mirror', 0.53, 0.28, 0.5], ['4', 'Right mirror', -0.63, -0.13, 0.5], ['5', 'Right shoulder', -1.95, 0, 1.15]];
+  $('#looks').innerHTML = LOOKS.map(l => `<span id="lk${l[0]}"><b>${l[0]}</b>${l[1]}</span>`).join('');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function say(t) {
+    $('#say small').textContent = t;
+    if (!voice) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-AU'; u.rate = 1.02; speechSynthesis.speak(u); } catch (e) { }
+  }
+  function toggleVoice() { voice = !voice; if (!voice) try { speechSynthesis.cancel(); } catch (e) { } }
+  function log(cls, txt) {
+    if (mode !== 'practice' && cls !== 'fail') return;
+    const d = document.createElement('div'); d.className = cls; d.textContent = txt;
+    const l = $('#log'); l.prepend(d); while (l.children.length > 5) l.lastChild.remove(); setTimeout(() => d.remove(), 9000);
+  }
+
+  // ---- hints ----
+  const chip = s => `<span class="chip" data-k="${esc(s.key.toLowerCase())}"><kbd>${esc(s.key)}</kbd>${esc(s.label)}</span>`;
+  function openHint(h) {
+    S.paused = true;
+    $('#hTitle').textContent = h.title; $('#hText').textContent = h.text || '';
+    $('#hSteps').innerHTML = h.steps.map(s => `<li><kbd>${esc(s.key)}</kbd>${esc(s.label)}</li>`).join('');
+    $('#hint').hidden = false; $('#bHint').focus();
+    try { speechSynthesis.pause(); } catch (e) { }
+  }
+  function closeHint() {
+    if ($('#hint').hidden) return;
+    $('#hint').hidden = true; S.paused = false; cv.focus();
+    try { speechSynthesis.resume(); } catch (e) { }
+  }
+  let barFor = null;
+  function drawHintBar() {
+    const bar = $('#hintbar'), h = S && mode === 'practice' ? S.hint : null;
+    if (!h) { bar.hidden = true; barFor = null; return; }
+    if (barFor !== h) { bar.innerHTML = `<span class="t">${esc(h.title)}</span>` + h.steps.map(chip).join(''); barFor = h; }
+    bar.hidden = false;
+    const chips = bar.querySelectorAll('.chip');
+    h.steps.forEach((s, i) => {
+      const k = s.key.toLowerCase(), live = KEYS[k] || (S.pressed[k] !== undefined && S.t - S.pressed[k] < 0.7);
+      const done = s.done();
+      chips[i].classList.toggle('done', done); chips[i].classList.toggle('live', !!live && !done);
+    });
+  }
+
+  // ---- per-frame HUD ----
+  let blinkOn = false, frame = 0;
+  function update() {
+    const kmh = Math.round(Math.abs(P.vx) * 3.6), sp = $('#spd');
+    sp.textContent = kmh; sp.classList.toggle('over', kmh >= 53);
+    const gearTxt = P.dir < 0 ? 'R' : 'D' + P.gear;
+    $('#gear').textContent = gearTxt;
+    const b = S.ind !== 0 && Math.floor((S.t - S.indSince) / 0.4) % 2 === 0;
+    if (b !== blinkOn && S.ind !== 0) AUDIO.tick(b); blinkOn = b;
+    $('#il').classList.toggle('on', S.ind === -1 && b); $('#ir').classList.toggle('on', S.ind === 1 && b);
+    for (const l of LOOKS) { const el = $('#lk' + l[0]); el.classList.toggle('held', l[0] in S.held); el.classList.toggle('recent', S.look[l[0]] !== undefined && S.t - S.look[l[0]] < 6); }
+    drawHintBar();
+    if (frame++ % 3 === 0) CARS.drawCluster(Math.abs(P.vx) * 3.6, P.rpm, gearTxt, S.ind, b);
+    if (frame % 15 === 0) CARS.drawNav(P.x, P.z, P.psi);
+  }
+
+  function finish(title) {
+    if (S.done) return; S.done = true; GAME.stop();
+    const minor = S.checks, ok = minor.filter(c => c.ok).length, pct = minor.length ? Math.round(ok / minor.length * 100) : 0;
+    const passed = !S.offRoute && !S.fails.length && pct >= 90 && title === 'Drive complete';
+    const rt = $('#rTitle'); rt.textContent = title; const tag = document.createElement('span'); tag.className = 'tag ' + (passed ? 'pass' : 'failt'); tag.textContent = passed ? 'Pass' : 'Fail'; rt.append(tag);
+    $('#rSub').textContent = (S.offRoute || (S.fails.length ? `${S.fails.length} fail item${S.fails.length > 1 ? 's' : ''}.` : 'No fail items.')) + (mode === 'test' ? ' Test mode.' : ' Practice mode.');
+    $('#score').textContent = minor.length ? `${pct}% of checks (${ok} of ${minor.length})` : 'No checks reached';
+    let h = '';
+    if (S.fails.length) h += '<h2>Fail items</h2><ul>' + S.fails.map(f => `<li class="fail">${esc(f)}</li>`).join('') + '</ul>';
+    if (minor.length) h += '<h2>Checks</h2><ul>' + minor.map(c => `<li class="${c.ok ? 'ok' : 'bad'}">${esc(c.label)}${c.ok ? '' : `<em>${esc(c.why)}</em>`}</li>`).join('') + '</ul>';
+    $('#rBody').innerHTML = h; $('#hint').hidden = true; $('#res').hidden = false; $('#hud').hidden = true;
+    say(passed ? 'That is the end of the drive. Well done.' : 'That is the end of the drive.');
+  }
+  return { LOOKS, say, log, openHint, closeHint, update, finish, toggleVoice };
+})();

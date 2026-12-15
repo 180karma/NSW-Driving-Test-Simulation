@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NSW driving test slice</title>
+<meta name="claude:search" content="A playable first-person 3D driving prototype set on a suburban NSW-style road with brick houses, kerbs and footpaths. You move off from the kerb, stop at a stop sign, turn left and take the third exit at a roundabout, using mirror and shoulder check keys, while the game marks errors like a driving test examiner. Browser driving simulator built with Babylon.js, with hint cards that pause the drive.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="load">Loading the 3D engine…</div>
+<canvas id="c" tabindex="0"></canvas>
+<div id="hud" hidden>
+  <div id="say">Examiner<small></small></div>
+  <div id="hintbar" hidden></div>
+  <div id="log"></div>
+  <div id="mode"></div>
+  <div id="looks"></div>
+  <div id="dash">
+    <span class="arrow" id="il">◀</span>
+    <div><div id="spd">0</div><div class="unit">km/h</div></div>
+    <span id="gear">D</span>
+    <div id="limit"><b>50</b></div>
+    <span class="arrow" id="ir">▶</span>
+  </div>
+</div>
+
+<div class="ov" id="start" hidden>
+  <div class="card">
+    <header>
+      <h1>NSW driving test: playable slice</h1>
+      <p>Move off from the kerb, stop at the stop sign and turn left, then take the third exit at the roundabout. The examiner is watching your checks.</p>
+    </header>
+    <div class="body">
+      <ul class="keys">
+        <li><kbd>W</kbd><kbd>S</kbd> accelerate, brake</li>
+        <li><kbd>G</kbd> switch between drive and reverse when stopped</li>
+        <li><kbd>A</kbd><kbd>D</kbd> steer</li>
+        <li><kbd>Q</kbd><kbd>E</kbd> left and right indicator</li>
+        <li><kbd>Space</kbd> handbrake</li>
+        <li><kbd>1</kbd> left shoulder check</li>
+        <li><kbd>2</kbd> left mirror</li>
+        <li><kbd>3</kbd> rear-view mirror</li>
+        <li><kbd>4</kbd> right mirror</li>
+        <li><kbd>5</kbd> right shoulder check</li>
+        <li><kbd>R</kbd> restart, <kbd>V</kbd> examiner voice on or off</li>
+      </ul>
+      <p style="margin:0 0 8px">Hold a check key for a moment to make it count. In practice mode a hint card pauses the drive before each manoeuvre; close it and the steps stay at the top of the screen, lighting up as you do them. Test mode gives no hints and ends the drive at the first fail item, as on the real test.</p>
+      <div class="btns">
+        <button id="bPrac">Start practice drive</button>
+        <button id="bTest" class="alt">Start test drive</button>
+      </div>
+      <p class="note">Prototype. Rules are simplified and some thresholds are guesses, such as the 3-second give-way gap. Speeding fails at 3 km/h or more over the limit held for 2 seconds. The car is an automatic. Needs a keyboard.</p>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="hint" hidden>
+  <div class="card">
+    <header><h2 class="ht" id="hTitle"></h2><p id="hText"></p></header>
+    <div class="body">
+      <ul class="steps" id="hSteps"></ul>
+      <div class="btns"><button id="bHint">Got it, carry on</button></div>
+      <p class="note">The drive is paused. Press Enter or the button to continue.</p>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="res" hidden>
+  <div class="card">
+    <header><h1 id="rTitle"></h1><p id="rSub"></p></header>
+    <div class="body">
+      <div id="score"></div>
+      <div id="rBody"></div>
+      <div class="btns"><button id="bAgain">Drive again</button><button id="bMenu" class="alt">Change mode</button></div>
+      <p class="note">Simplified scoring: the real test marks 25 zones and needs 90% with no fail items. Here each check on this short route counts once.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.36.0/babylon.js"></script>
+<script src="js/setup.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/world.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/traffic.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
