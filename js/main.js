@@ -64,7 +64,6 @@ function stepView(dt) {
   car.position.set(P.x, P.bump + (P.offRoad ? 0.08 : 0), P.z);
   car.rotation.set(P.pitch, P.psi, P.roll);
   wheelSpin.rotation.y = P.delta * PHYS.C.ratio;
-  stalk.rotation.z = S.ind * 0.22;
   sun.position.set(P.x - sun.direction.x * 120, -sun.direction.y * 120, P.z - sun.direction.z * 120);
   AUDIO.engine(P.rpm, P.thr, running && !S.paused);
   HUD.update();

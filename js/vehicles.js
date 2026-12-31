@@ -118,8 +118,7 @@ const CARS = (() => {
   { const sp = box(0.045, 0.02, 0.15, 0, 0, 0.09, T.plastic, wheelSpin); }        // lower spoke
   box(0.06, 0.012, 0.03, 0, 0.012, -0.165, M('#8a8f96', { spec: 0.4 }), wheelSpin); // top marker so the turn is visible
   { const col = B.MeshBuilder.CreateCylinder('column', { diameter: 0.07, height: 0.36, tessellation: 12 }, scene); col.parent = wheelTilt; col.position.y = -0.2; col.material = T.plastic; }
-  const stalk = new B.TransformNode('stalk', scene); stalk.parent = wheelTilt; stalk.position.set(0.05, -0.1, 0);
-  box(0.16, 0.016, 0.016, 0.08, 0, 0, T.plastic, stalk);                         // indicator stalk (right of column)
+  const stalk = new B.TransformNode('stalk', scene); stalk.parent = wheelTilt;    // indicator lever mount (built in mouse.js)
 
   // head and camera
   const head = new B.TransformNode('head', scene); head.parent = car; head.position.set(0.38, 1.17, 0.05);

@@ -77,3 +77,22 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .zt td.miss{color:#c27c00;font-weight:800}
 .legend{font-size:13px;color:#4a5668;margin:4px 0 8px}
 .scroll{overflow-x:auto}
+
+/* mouse control (js/mouse.js): clickable look areas and the lever label */
+.lookzone{position:absolute;pointer-events:auto;cursor:pointer;touch-action:none;user-select:none;border:2px solid transparent;border-radius:10px;display:flex;align-items:flex-end;justify-content:center;transition:border-color .15s,background .15s}
+.lookzone[hidden]{display:none}
+.lookzone i{font-style:normal;font-size:12px;font-weight:600;line-height:1.2;text-align:center;padding:3px 6px;margin:4px;border-radius:6px;background:#0b1b33cc;opacity:0;transition:opacity .15s}
+.lookzone.edge{align-items:center;background:#0b1b3333;border-color:#cbedfd40}
+.lookzone.edge i{opacity:.85}
+.lookzone:hover,.lookzone.held{border-color:var(--sky)}
+.lookzone:hover i,.lookzone.want i{opacity:1}
+.lookzone.want{border-color:var(--amber);box-shadow:0 0 14px #ffb81c80}
+#leverTip{position:absolute;transform:translateY(-50%);display:grid;gap:4px;font-size:13px;font-weight:600}
+#leverTip[hidden]{display:none}
+#leverTip span{background:#0b1b33dd;border:1px solid #cbedfd55;border-radius:6px;padding:2px 8px;white-space:nowrap}
+#leverTip span:empty{display:none}
+#leverTip span.want{background:var(--amber);border-color:var(--amber);color:#1a1200}
+/* the check list sits at the lower left so it does not cover the wheel and lever */
+#looks{left:14px;bottom:14px;transform:none;flex-direction:column;gap:4px}
+#looks span{pointer-events:auto;cursor:pointer;touch-action:none;user-select:none;text-align:left}
+#looks span b{display:inline-block;min-width:16px;margin-right:4px;font-size:13px}
