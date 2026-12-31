@@ -69,6 +69,12 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   check('practice: the areas to check are highlighted', await pg.evaluate(() => [...document.querySelectorAll('.lookzone.want')].map(e => e.dataset.look).sort()), ['4', '5']);
   check('practice: the lever label points down for a right signal', await pg.evaluate(() => document.querySelector('#leverTip .want').textContent), '↓ Right');
   await swipe(1); check('practice: the label clears once signalling', await pg.evaluate(() => !document.querySelector('#leverTip:not([hidden]) .want')), true);
+  check('hint bar: a step that is not done yet stays steady', await pg.evaluate(() => {
+    const keep = __sim.S.hint, seen = new Set();
+    __sim.S.hint = { title: 'x', steps: [{ key: 'S', label: 'y', done: () => undefined }] };
+    for (let i = 0; i < 6; i++) { __sim.HUD.update(); seen.add(document.querySelector('#hintbar .chip').classList.contains('done')); }
+    __sim.S.hint = keep; return [...seen];
+  }), [false]);
   await pg.evaluate(() => { __sim.S.paused = true; }); check('a paused drive ignores the lever', await swipe(-1), 1);
   await b.close();
   console.log(`\n${ran - failed} of ${ran} passed`);

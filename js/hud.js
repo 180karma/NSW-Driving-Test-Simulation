@@ -41,7 +41,7 @@ const HUD = (() => {
     const chips = bar.querySelectorAll('.chip');
     h.steps.forEach((s, i) => {
       const k = s.key.toLowerCase(), live = KEYS[k] || (S.pressed[k] !== undefined && S.t - S.pressed[k] < 0.7);
-      const done = s.done();
+      const done = !!s.done();   // toggle(name, undefined) would flip the class every frame
       chips[i].classList.toggle('done', done); chips[i].classList.toggle('live', !!live && !done);
     });
   }
