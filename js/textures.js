@@ -74,6 +74,8 @@ float mn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mh(i)
     grass: `{vec2 q=vPositionW.xz;float a=mn(q*.035),b=mn(q*.21+4.),d=mn(q*1.3+8.);
       surfaceAlbedo*=.72+.5*(a*.5+b*.3+d*.2);
       surfaceAlbedo=mix(surfaceAlbedo,vec3(dot(surfaceAlbedo,vec3(.4,.5,.1)))*vec3(1.75,1.35,.62),smoothstep(.42,.8,a*.55+b*.45)*.6);}`,
+    leaf: `{float f=clamp((length(vPositionW-vEyePosition.xyz)-14.)/70.,0.,1.);float q=mn(vPositionW.xy*5.5+vPositionW.zx*3.7)*.7+mn(vPositionW.zy*13.)*.3;
+      if(q<.44*f)discard;surfaceAlbedo*=1.+.35*f*(q-.3);}`,
     soft: `{vec2 q=vPositionW.xz+vPositionW.y*.7;surfaceAlbedo*=.80+.36*(mn(q*.4)*.6+mn(q*2.3)*.4);}`,
     paint: `{vec2 q=vPositionW.xz;float w=mn(q*22.)*.55+mn(q*61.)*.45;float big=mn(q*.8);
       surfaceAlbedo=mix(surfaceAlbedo,vec3(.055),smoothstep(.60,.86,w+.22*big-.06)*.85);}`,
@@ -132,7 +134,7 @@ float mn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mh(i)
 
   // ---- surfaces ----
   const asphalt = bake('asphalt', 1024, (u, v, px, py) => {
-    const c = cells(u * 170, v * 170, 170, 7), stone = clamp(1 - c[0] * 1.5), n = fbm(u * 12, v * 12, 12, 3, 1);
+    const c = cells(u * 110, v * 110, 110, 7), stone = clamp(1 - c[0] * 1.5), n = fbm(u * 12, v * 12, 12, 3, 1);
     const pale = c[2] > 0.8 ? 0.16 * stone : 0, b = 0.25 + 0.07 * n + 0.10 * stone * c[2] + pale;
     return [b * 1.01, b, b * 0.985, 0.2 + 0.6 * stone + 0.2 * n, 0.93 - 0.16 * stone - 0.06 * n];
   }, 1.6);
@@ -143,9 +145,9 @@ float mn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mh(i)
     return [b, b * 0.985, b * 0.94, joint ? 0.05 : 0.6 + 0.25 * n + (s - 0.5) * 0.1 - hole * 0.35, 0.88];
   }, 2.6);
   const grass = bake('grass', 1024, (u, v) => {
-    const n = fbm(u * 10, v * 10, 10, 4, 11), a = vnoise(u * 340, v * 90, 340, 5, 90), b2 = vnoise(u * 90, v * 340, 90, 6, 340), blade = Math.max(a, b2), tuft = cells(u * 60, v * 60, 60, 23);
+    const n = fbm(u * 10, v * 10, 10, 4, 11), wx = u + 0.004 * Math.sin(v * 62.83 * 3 + n * 9), wy = v + 0.004 * Math.sin(u * 62.83 * 4 + n * 7), c1 = cells(wx * 130, wy * 130, 130, 5), blade = clamp(0.55 * vnoise(wx * 260, wy * 210, 260, 6, 210) + 0.5 * c1[1] + 0.25 * c1[2]), tuft = cells(u * 34, v * 34, 34, 23);
     const k = 0.55 + 0.45 * blade, dry = clamp(fbm(u * 5, v * 5, 5, 3, 21) * 2 - 0.85);
-    return [(0.25 + 0.20 * dry + 0.10 * n) * k, (0.38 + 0.08 * dry + 0.10 * n) * k, (0.13 + 0.05 * dry) * k, clamp(0.2 + 0.5 * blade + 0.35 * (1 - tuft[0])), 0.95];
+    return [(0.36 + 0.20 * dry + 0.10 * n) * k, (0.44 + 0.07 * dry + 0.10 * n) * k, (0.19 + 0.07 * dry) * k, clamp(0.2 + 0.5 * blade + 0.35 * (1 - tuft[0])), 0.95];
   }, 2.6, { ao: 2 });
   // face brick, 4 bricks across and 8 courses per tile (tile = 1.6 m). Pale enough to take a tint.
   const brick = bake('brick', 1024, (u, v, px, py) => {
@@ -157,6 +159,13 @@ float mn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mh(i)
     const k = 0.72 + 0.34 * id + 0.18 * (n - 0.5) + 0.07 * (g - 0.5), burnt = id2 > 0.86 ? 0.68 : 1;
     return [0.60 * k * burnt, 0.31 * k * burnt + 0.03 * id2, 0.22 * k * burnt + 0.02 * id2, clamp(0.55 + 0.25 * clamp((e - 5) / 6) + 0.15 * n + 0.05 * g), 0.84];
   }, 3, { aoR: 6 });
+  // the same bond in blond brick
+  const blond = bake('blond', 512, (u, v, px, py) => {
+    const rows = 16, cols = 7, ry = v * rows, row = Math.floor(ry), fy = ry - row, bx = u * cols + (row % 2 ? 0.5 : 0), col = Math.floor(bx), fx = bx - col;
+    const e = Math.min(Math.min(fx, 1 - fx) * 230, Math.min(fy, 1 - fy) * 100), id = hash(((col % cols) + cols) % cols, row, 61), n = fbm(u * 60, v * 60, 60, 3, 5), g = hash(px, py, 8);
+    if (e < 5) { const b = 0.66 + 0.08 * n; return [b, b * 0.97, b * 0.9, 0.12, 0.95]; }
+    const k = 0.84 + 0.2 * id + 0.14 * (n - 0.5) + 0.06 * (g - 0.5); return [0.72 * k, 0.58 * k, 0.41 * k, clamp(0.55 + 0.25 * clamp((e - 5) / 6) + 0.15 * n), 0.85];
+  }, 2.4, { aoR: 4 });
   // painted weatherboard cladding, 8 boards per tile (sawtooth height gives the overlap)
   const weather = bake('weather', 512, (u, v) => {
     const f = v * 8 - Math.floor(v * 8), row = Math.floor(v * 8), n = fbm(u * 6, v * 90, 6, 3, 13, 90), but = Math.abs(((u + hash(row, 1, 2)) % 1) - 0.5) < 0.0022;
@@ -205,15 +214,16 @@ float mn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mh(i)
 
   const flat = (name, hex, rough, macro, z) => { const m = new B.PBRMaterial(name, scene); m.albedoColor = C3.FromHexString(hex).toLinearSpace(); m.metallic = 0; m.roughness = rough; m.backFaceCulling = false; if (z) m.zOffset = z; if (macro) new SurfacePlugin(m, macro); return m; };
   return {
-    road: material('road', asphalt, { pom: 0.006, macro: 'road', z: -1 }),
+    road: material('road', asphalt, { pom: 0.006, uv: [3, 3], macro: 'road', z: -1 }),
     concrete: material('concrete', concrete, { macro: 'soft', z: -1 }),
-    grass: material('grass', grass, { bumpLevel: 1.2, macro: 'grass' }),
+    grass: material('grass', grass, { bumpLevel: 1.2, uv: [2, 2], macro: 'grass' }),
     brick: material('brick', brick, { pom: 0.012, cast: true }),
+    blond: material('blond', blond, { pom: 0.012, cast: true }),
     weather: material('weather', weather, { pom: 0.02, cast: true }),
     render: material('render', render, { macro: 'soft', cast: true }),
     terracotta: material('terra', terracotta, { pom: 0.03, macro: 'soft', cast: true }),
     slate: material('slate', slate, { pom: 0.03, macro: 'soft', cast: true }),
-    steel: material('steel', steel, { macro: 'soft', cast: true }),
+    steel: material('steel', steel, { tint: '#d3d6d6', macro: 'soft', cast: true }),
     bark: material('bark', bark, {}),
     leaves: material('leaves', leaves, { bumpLevel: 1.4, uv: [2, 2] }),
     plastic: material('plastic', plastic, { uv: [3, 3] }),

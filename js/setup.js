@@ -69,7 +69,7 @@ const SUNDIR = sun.direction.scale(-1);
     size: N, right: faces[0], left: faces[1], up: faces[2], down: faces[3], front: faces[4], back: faces[5],
     format: B.Engine.TEXTUREFORMAT_RGBA, type: B.Engine.TEXTURETYPE_FLOAT, gammaSpace: false });
   env.lodGenerationScale = 0.8;
-  scene.environmentTexture = env; scene.environmentIntensity = 1;
+  scene.environmentTexture = env; scene.environmentIntensity = 1.25;
 
   B.Effect.ShadersStore.skyVertexShader = 'precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 d;void main(){d=position;vec4 p=worldViewProjection*vec4(position,1.);gl_Position=p.xyww;}';
   B.Effect.ShadersStore.skyFragmentShader = `precision highp float;varying vec3 d;uniform vec3 sunDir,zen,mid,hor;uniform float time;

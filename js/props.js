@@ -71,7 +71,7 @@ const PROPS = (() => {
 
   // ---------- materials ----------
   const std = (name, rough, metal = 0, o = {}) => { const m = new B.PBRMaterial(name, scene); m.albedoColor = new C3(1, 1, 1); m.roughness = rough; m.metallic = metal; m.backFaceCulling = !o.two; return m; };
-  const trim = std('trim', 0.5), galv = std('galv', 0.42, 0.85), wood = std('wood', 0.85), wire = std('wire', 0.6, 0, { two: true });
+  const trim = std('trim', 0.5), galv = std('galv', 0.42, 0.85), wood = std('wood', 0.85), wire = std('wire', 0.6, 0, { two: true }); wire.albedoColor = new C3(0.03, 0.03, 0.03);
   const solid = (mat, name) => T.variant(mat, name, { cull: true });
   const canvas = (w, h, draw) => { const t = new B.DynamicTexture('cv', { width: w, height: h }, scene, true), g = t.getContext(); g.clearRect(0, 0, w, h); draw(g); t.update(true); t.anisotropicFilteringLevel = 8; t.wrapU = t.wrapV = wrap; return t; };
   // window glass: a mirror-smooth surface over painted blinds, curtains and dark rooms (4 across)
@@ -94,15 +94,15 @@ const PROPS = (() => {
         if (kind === 'gum') { g.quadraticCurveTo(l * 0.4, -w * 1.5, l, w * 0.5); g.quadraticCurveTo(l * 0.45, w * 0.9, 0, 0); } else { g.quadraticCurveTo(l * 0.45, -w * 1.6, l, 0); g.quadraticCurveTo(l * 0.45, w * 1.6, 0, 0); }
         g.fill(); g.strokeStyle = `rgba(255,255,240,.35)`; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(l * 0.9, 0); g.stroke(); g.restore();
       };
-      const N = kind === 'gum' ? 34 : 44;
+      const N = kind === 'gum' ? 24 : 30;
       for (let i = 0; i < N; i++) {
-        const a = r() * 6.28, d = Math.sqrt(r()) * 165, x = 256 + Math.cos(a) * d, y = 256 + Math.sin(a) * d, tw = kind === 'gum' ? 1.57 + (r() - 0.5) * 1.6 : r() * 6.28;
+        const a = r() * 6.28, d = Math.sqrt(r()) * 180, x = 256 + Math.cos(a) * d, y = 256 + Math.sin(a) * d, tw = kind === 'gum' ? 1.57 + (r() - 0.5) * 1.6 : r() * 6.28;
         g.strokeStyle = '#8a7a63'; g.lineWidth = 2; g.beginPath(); g.moveTo(256, 256); g.lineTo(x, y); g.stroke();
         for (let j = 0; j < 7; j++) leaf(x + (r() - 0.5) * 46, y + (r() - 0.5) * 46, tw + (r() - 0.5) * (kind === 'gum' ? 1 : 3), kind === 'gum' ? 60 + r() * 34 : 40 + r() * 24, kind === 'gum' ? 8 : 13, 150 + r() * 105 | 0);
       }
     });
   }
-  const leafMat = kind => { const m = T.cutout('leaf-' + kind, leafTex(kind), 0.62, 0.36); m.backFaceCulling = false; m.enableSpecularAntiAliasing = true; m.directIntensity = 1.0; m.specularIntensity = 0.4; new T.SurfacePlugin(m, null, 0.007); return m; };
+  const leafMat = kind => { const m = T.cutout('leaf-' + kind, leafTex(kind), 0.62, 0.5); m.backFaceCulling = false; m.environmentIntensity = 1.5; m.enableSpecularAntiAliasing = true; m.directIntensity = 1.0; m.specularIntensity = 0.12; new T.SurfacePlugin(m, 'leaf', 0.007); return m; };
   const gumLeaf = leafMat('gum'), broad = leafMat('broad');
 
   // ---------- trees ----------
@@ -146,9 +146,9 @@ const PROPS = (() => {
   const barkHi = solid(T.bark, 'barkHi');
   const hx = a => a.map(lin);
   const SPECIES = {
-    gum: { trunk: 4.6, rad: 0.24, lean: 0.25, forks: 3, depth: 2, wob: 0.35, lift: 0.10, spread: 0.75, shrink: 0.62, cards: 230, size: 1.5, mat: gumLeaf, bark: [1, 0.97, 0.92], leaf: hx(['#8b9c62', '#76894f', '#98a672', '#6c7f4c']) },
-    gumTall: { trunk: 7.2, rad: 0.30, lean: 0.18, forks: 3, depth: 2, wob: 0.28, lift: 0.16, spread: 0.6, shrink: 0.5, cards: 260, size: 1.7, mat: gumLeaf, bark: [0.95, 0.88, 0.8], leaf: hx(['#7d9156', '#6a7f47', '#8d9b63']) },
-    ironbark: { trunk: 4.2, rad: 0.27, lean: 0.2, forks: 4, depth: 2, wob: 0.4, lift: 0.05, spread: 0.85, shrink: 0.6, cards: 260, size: 1.45, mat: gumLeaf, bark: [0.35, 0.29, 0.25], leaf: hx(['#5f7548', '#6d8352', '#55693f']) },
+    gum: { trunk: 4.6, rad: 0.24, lean: 0.25, forks: 3, depth: 2, wob: 0.35, lift: 0.10, spread: 0.75, shrink: 0.62, cards: 300, size: 1.35, mat: gumLeaf, bark: [1, 0.97, 0.92], leaf: hx(['#8b9c62', '#76894f', '#98a672', '#6c7f4c']) },
+    gumTall: { trunk: 7.2, rad: 0.30, lean: 0.18, forks: 3, depth: 2, wob: 0.28, lift: 0.16, spread: 0.6, shrink: 0.5, cards: 340, size: 1.5, mat: gumLeaf, bark: [0.95, 0.88, 0.8], leaf: hx(['#7d9156', '#6a7f47', '#8d9b63']) },
+    ironbark: { trunk: 4.2, rad: 0.27, lean: 0.2, forks: 4, depth: 2, wob: 0.4, lift: 0.05, spread: 0.85, shrink: 0.6, cards: 340, size: 1.3, mat: gumLeaf, bark: [0.35, 0.29, 0.25], leaf: hx(['#5f7548', '#6d8352', '#55693f']) },
     lillypilly: { trunk: 2.0, rad: 0.17, lean: 0.1, forks: 5, depth: 2, wob: 0.3, lift: 0.14, spread: 0.6, shrink: 0.72, cards: 330, size: 1.0, mat: broad, bark: [0.6, 0.5, 0.42], leaf: hx(['#4f7a34', '#5d8a3c', '#43692e', '#7a9a4a']) },
     jacaranda: { trunk: 2.6, rad: 0.2, lean: 0.3, forks: 4, depth: 2, wob: 0.4, lift: -0.02, spread: 1.05, shrink: 0.72, cards: 330, size: 1.15, mat: broad, bark: [0.5, 0.42, 0.36], leaf: hx(['#8f78c8', '#a48fd8', '#7e68b8', '#8f8f70']) },
     bottlebrush: { trunk: 1.0, rad: 0.09, lean: 0.3, forks: 5, depth: 1, wob: 0.4, lift: 0.1, spread: 0.7, shrink: 0.95, cards: 130, size: 0.85, mat: gumLeaf, bark: [0.5, 0.42, 0.36], leaf: hx(['#66804a', '#5b7442', '#7a9155', '#c2333a']) },
@@ -157,9 +157,9 @@ const PROPS = (() => {
   for (const k in SPECIES) {
     const s = SPECIES[k], a = sd += 37;
     KIT.define(k, [
-      { max: 55, shadow: true, parts: growTree(a, s, { steps: 4, seg: 9, minR: 0.02, cards: 1.7, size: 1, bark: barkHi }).build(k, [s.mat]) },
-      { max: 150, shadow: true, parts: growTree(a, s, { steps: 4, seg: 6, minR: 0.05, cards: 0.6, size: 1.5, bark: barkHi }).build(k + 'M', [s.mat]) },
-      { max: 700, parts: growTree(a, s, { steps: 4, seg: 4, minR: 0.1, cards: 0.22, size: 2.35, bark: barkHi }).build(k + 'L', [s.mat]) }]);
+      { max: 55, shadow: true, parts: growTree(a, s, { steps: 4, seg: 9, minR: 0.02, cards: 1.4, size: 1, bark: barkHi }).build(k, [s.mat]) },
+      { max: 150, shadow: true, parts: growTree(a, s, { steps: 4, seg: 6, minR: 0.05, cards: 0.6, size: 1.45, bark: barkHi }).build(k + 'M', [s.mat]) },
+      { max: 700, parts: growTree(a, s, { steps: 4, seg: 4, minR: 0.1, cards: 0.24, size: 2.1, bark: barkHi }).build(k + 'L', [s.mat]) }]);
   }
   // shrub: leaf cards on a dome
   function shrub(cards, size) {
@@ -175,9 +175,9 @@ const PROPS = (() => {
 
   // ---------- houses ----------
   // Fronts face local -z. Walls take a tint per copy; every type has a lighter version for distance.
-  const wallM = { brick: solid(T.brick, 'brickH'), weather: solid(T.weather, 'weatherH'), render: solid(T.render, 'renderH') };
+  const wallM = { blond: solid(T.blond, 'blondH'), brick: solid(T.brick, 'brickH'), weather: solid(T.weather, 'weatherH'), render: solid(T.render, 'renderH') };
   const roofM = { terracotta: T.terracotta, slate: T.slate, steel: T.steel };
-  const TILE = { brick: 1.6, weather: 1.5, render: 3, terracotta: 2.4, slate: 2.4, steel: 1.2 };
+  const TILE = { blond: 1.6, brick: 1.6, weather: 1.5, render: 3, terracotta: 2.4, slate: 2.4, steel: 1.2 };
   function windowAt(g, x, y, z, yaw, w, h, col, k, lo, panes = 2) {
     g.at(x, y, z, yaw, () => {
       const u = k % 4 / 4; g.poly(glass, [[w / 2, 0, -0.03], [-w / 2, 0, -0.03], [-w / 2, h, -0.03], [w / 2, h, -0.03]], { uv: [[u + 0.25, 0], [u, 0], [u, 1], [u + 0.25, 1]] });
@@ -228,10 +228,10 @@ const PROPS = (() => {
       garage(g, 5.1, -2.5, 2.7, 2.2, CREAM, lo); windowAt(g, -4.7, 0.75, -4.5, 0, 2.4, 1.45, W2, 1, lo, 3); windowAt(g, 1.6, 0.9, -4.5, 0, 1.7, 1.3, W2, 2, lo);
       door(g, -1.2, 0.12, -4.5, TIMB, W2, lo); g.box(T.concrete, -1.2, 0, -5.2, 2.4, 0.12, 1.4, o); windowAt(g, -7.1, 0.9, 0, Math.PI / 2, 1.8, 1.2, W2, 0, lo); windowAt(g, 6.8, 0.9, 1.5, -Math.PI / 2, 1.2, 1.2, W2, 3, lo); windowAt(g, -2, 0.9, 4.5, Math.PI, 2.6, 1.3, W2, 1, lo, 3);
       if (!lo) { for (const x of [3.5, 6.75]) g.cyl(galv, x, 0, -4.4, 0.05, 2.4, 0.05, 8); g.box(m, -5.4, 2.7, 2.2, 0.8, 2.3, 0.6, o); antenna(g, 0.5, 4.5, 0); } } },
-    lshape: { wall: 'brick', W: 14, D: 11, gx: -4.6, build(g, lo) {                          // cream or blond brick L-shape
-      const m = wallM.brick, o = { tile: 1.6 }; g.box(m, 1.5, 0, 1, 10, 2.8, 8, o).box(m, 4.1, 0, -4.2, 4.8, 2.8, 2.6, { ...o, skip: 'kb' });
+    lshape: { wall: 'blond', W: 14, D: 11, gx: -4.6, build(g, lo) {                          // cream or blond brick L-shape
+      const m = wallM.blond, o = { tile: 1.6 }; g.box(m, 1.5, 0, 1, 10, 2.8, 8, o).box(m, 4.1, 0, -4.2, 4.8, 2.8, 2.6, { ...o, skip: 'kb' });
       g.box(m, -5.2, 0, 1.5, 3.4, 2.8, 7, { ...o, skip: 'rb' }); eaves(g, hip(g, 'slate', -6.9, 6.5, -3, 5, 2.82, 2.2, 0.55), 2.82, W1);
-      gable(g, 'slate', 'brick', 1.7, 6.5, -5.5, 0.6, 2.82, 1.5, 0.45, 'z'); garage(g, -4.9, -2, 2.6, 2.2, CHAR, lo);
+      gable(g, 'slate', 'blond', 1.7, 6.5, -5.5, 0.6, 2.82, 1.5, 0.45, 'z'); garage(g, -4.9, -2, 2.6, 2.2, CHAR, lo);
       windowAt(g, 4.1, 0.7, -5.5, 0, 2.6, 1.5, W1, 2, lo, 3); windowAt(g, -0.9, 0.7, -3, 0, 2.0, 1.4, W1, 3, lo); door(g, 0.95, 0.12, -3, GREEN, W1, lo);
       g.box(T.concrete, -0.4, 0, -3.8, 4.2, 0.12, 1.6, o); windowAt(g, 6.5, 0.9, 1.5, -Math.PI / 2, 1.8, 1.2, W1, 1, lo); windowAt(g, 1, 0.9, 5, Math.PI, 2.4, 1.3, W1, 0, lo, 3);
       if (!lo) { solar(g, 2.0, 5.0); antenna(g, -2, 4.6, 1); } } },
@@ -272,6 +272,7 @@ const PROPS = (() => {
   function antenna(g, x, y, z) { g.cyl(galv, x, y, z, 0.02, 2.2, 0.02, 5); g.box(galv, x, y + 2.1, z, 1.3, 0.025, 0.025, { skip: '' }); for (let i = 0; i < 6; i++) g.box(galv, x - 0.6 + i * 0.24, y + 2.1, z, 0.015, 0.015, 0.75 - i * 0.07, { skip: '' }); }
   function solar(g, x, z) { const c = lin('#10182c'), pv = M('#0e1730', { rough: 0.12, metal: 0.2, cull: true }); for (let i = 0; i < 4; i++) { const a = x - 2 + i * 1.05, k = 2.2 / 4.55, Y = q => 2.95 + (5.55 - q) * k; g.poly(pv, [[a, Y(4.7), 4.7], [a + 1, Y(4.7), 4.7], [a + 1, Y(3.1), 3.1], [a, Y(3.1), 3.1]], { col: [1, 1, 1] }); } }
   const TINTS = {
+    blond: ['#ffffff', '#fff0d8', '#f0e2d0', '#ffe3c4'],
     brick: ['#ffffff', '#ffe9d8', '#f3d9b0', '#ffdccf', '#d9b8a8', '#e9d0a4', '#fff2e0', '#c9a598'],
     weather: ['#ffffff', '#dfe8e6', '#e9e0c8', '#c4d3d8', '#d5dcc4', '#f0d9c6', '#a9b9bd', '#e6e2da'],
     render: ['#ffffff', '#e8e0d0', '#c9c6bf', '#d8cbb4', '#b9bab8', '#efe9dd'],
@@ -323,7 +324,7 @@ const PROPS = (() => {
   // Patches are only outlines; tufts are scattered inside them near the car, from a fixed pattern, so an
   // 8 km map stores almost nothing.
   const blade = std('blade', 0.75, 0, { two: true }); blade.specularIntensity = 0.3; new T.SurfacePlugin(blade, null, 0.09);
-  const tuft = (() => { const g = new Geo(), r = rng(3), b = g.buf(blade); for (let i = 0; i < 11; i++) { const a = r() * 6.28, d = r() * 0.17, x = Math.cos(r() * 6.28) * d, z = Math.sin(r() * 6.28) * d, h = 0.05 + r() * 0.075, l = 0.05 * r() + 0.015, w = 0.0055, k = b.pos.length / 3, c = 0.75 + r() * 0.5, ca = Math.cos(a), sa = Math.sin(a), dry = r() > 0.82, col = dry ? [0.42, 0.34, 0.14] : [0.17, 0.27, 0.06];
+  const tuft = (() => { const g = new Geo(), r = rng(3), b = g.buf(blade); for (let i = 0; i < 11; i++) { const a = r() * 6.28, d = r() * 0.17, x = Math.cos(r() * 6.28) * d, z = Math.sin(r() * 6.28) * d, h = 0.05 + r() * 0.075, l = 0.05 * r() + 0.015, w = 0.0055, k = b.pos.length / 3, c = 0.75 + r() * 0.5, ca = Math.cos(a), sa = Math.sin(a), dry = r() > 0.82, col = dry ? [0.42, 0.34, 0.14] : [0.21, 0.30, 0.08];
     for (const [s, y, q] of [[-1, 0, 0], [1, 0, 0], [0.7, h * 0.55, l * 0.3], [-0.7, h * 0.55, l * 0.3], [0, h, l]]) { b.pos.push(x + ca * s * w - sa * q, y, z + sa * s * w + ca * q); b.nrm.push(-sa * 0.25, 0.95, ca * 0.25); b.uv.push(0, 0); const t = c * (0.45 + 0.75 * y / h); b.col.push(col[0] * t, col[1] * t, col[2] * t, 1); } b.idx.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 3, k + 2, k + 4); } return g.build('tuft', [])[0]; })();
   const GMAX = 9000, gm = new Float32Array(GMAX * 16); tuft.isPickable = false; tuft.alwaysSelectAsActiveMesh = true; tuft.receiveShadows = true; tuft.thinInstanceSetBuffer('matrix', gm, 16, false); tuft.setEnabled(false);
   const STEP = 0.36; let gx = 1e9, gz = 1e9, grassR = 24;
@@ -396,6 +397,6 @@ const PROPS = (() => {
     const nrm = []; B.VertexData.ComputeNormals(pos, idx, nrm); for (let i = 1; i < nrm.length; i += 3) if (nrm[i] < 0) { nrm[i - 1] *= -1; nrm[i] *= -1; nrm[i + 1] *= -1; }
     const m = meshFrom('hills', pos, idx, null, nrm); m.setVerticesData('color', col); m.material = std('hillM', 0.95, 0, { two: true }); m.isPickable = false; m.alwaysSelectAsActiveMesh = true; return m;
   })();
-  scene.onBeforeRenderObservable.add(() => { const c = scene.activeCamera; if (!c) return; const p = c.globalPosition; land.position.set(Math.round(p.x / 50) * 50, 0, Math.round(p.z / 50) * 50); hills.position.set(p.x, 0, p.z); });
+  scene.onBeforeRenderObservable.add(() => { const c = scene.activeCamera; if (!c) return; const p = c.globalPosition; land.position.set(Math.round(p.x / 50) * 50, -0.01, Math.round(p.z / 50) * 50); hills.position.set(p.x, 0, p.z); });
   return { place, Geo, HOUSES, SPECIES, spot, trim, galv, glass, wood, setGrass(r) { grassR = r; gx = 1e9; } };
 })();
