@@ -42,7 +42,8 @@ addEventListener('keydown', e => {
   if (k === 'q' || k === 'e') { const d = k === 'q' ? -1 : 1; S.ind = S.ind === d ? 0 : d; S.indSince = S.t; AUDIO.tick(1); }
   if ('12345'.includes(k) && k.length === 1) S.held[k] = S.t;
   if (k === 'g') PHYS.toggleGear(P);
-  if (k === 'r') GAME.begin(mode);
+  if (k === 'r' && GAME.restartOk()) GAME.begin(mode);
+  if (k === 'n' && course === 'trip' && mode === 'practice') TRIP.skip();
   if (k === 'v') HUD.toggleVoice();
 });
 addEventListener('keyup', e => { const k = e.key.toLowerCase(); KEYS[k] = false; if (S) delete S.held[k]; });
@@ -64,8 +65,6 @@ function stepView(dt) {
   car.position.set(P.x, P.bump + (P.offRoad ? 0.08 : 0), P.z);
   car.rotation.set(P.pitch, P.psi, P.roll);
   wheelSpin.rotation.y = P.delta * PHYS.C.ratio;
-  stalk.rotation.z = S.ind * 0.22;
-  sun.position.set(P.x - sun.direction.x * 120, -sun.direction.y * 120, P.z - sun.direction.z * 120);
   AUDIO.engine(P.rpm, P.thr, running && !S.paused);
   HUD.update();
 }
@@ -74,47 +73,48 @@ function stepView(dt) {
 function step(dt) {
   S.t += dt;
   const inp = { up: KEYS.w || KEYS.arrowup, down: KEYS.s || KEYS.arrowdown, left: KEYS.a || KEYS.arrowleft, right: KEYS.d || KEYS.arrowright, hand: KEYS[' '], hard: KEYS.shift };
+  if (course === 'trip') { inp.long = true; inp.curve = TRIP.curve(); }
   PHYS.step(P, inp, dt, window.__auto ? P.autoDelta : null);
-  TRAFFIC.step(dt, P);
+  if (course === 'trip') TRIP.step(dt); else TRAFFIC.step(dt, P);
   stepRules(dt);
   stepHints();
 }
 const GAME = {
-  begin(m) {
-    mode = m; $('#mode').textContent = m === 'practice' ? 'Practice mode · hints on' : 'Test mode · no hints';
+  begin(m, c = course) {
+    if (c !== course || (c === 'trip') === WORLD.group.on) { course = c; WORLD.show(c !== 'trip'); TRIPW.show(c === 'trip'); }
+    mode = m; $('#mode').textContent = `${COURSES[course].title} · ${m === 'practice' ? 'practice, hints on' : 'test, no hints'}`; $('#prog').hidden = c !== 'trip';
     AUDIO.start();
     $('#start').hidden = true; $('#res').hidden = true; $('#hint').hidden = true; $('#hud').hidden = false;
     newDrive(); $('#log').innerHTML = ''; running = true; cv.focus();
-    HUD.say('When you are ready, move off and drive straight ahead.');
+    HUD.say(COURSES[course].hello);
   },
   stop() { running = false; },
+  // a road trip is long, so R has to be pressed twice
+  restartOk() { if (course !== 'trip') return true; const ok = S.t - (S.rAsk || -9) < 3; S.rAsk = S.t; if (!ok) HUD.say('Press R again to restart the road trip.'); return ok; },
 };
-$('#bPrac').onclick = () => GAME.begin('practice');
-$('#bTest').onclick = () => GAME.begin('test');
+let picked = 'standard';
+const pick = c => { picked = c; document.querySelectorAll('.course').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); };
+document.querySelectorAll('.course').forEach(b => { b.onclick = () => pick(b.dataset.c); });
+// the road trip's map is built on its first start, which takes a moment, so show a note first
+function launch(m) {
+  if (picked !== 'trip' || TRIPW.built) return GAME.begin(m, picked);
+  AUDIO.start(); $('#building').hidden = false; setTimeout(() => { GAME.begin(m, picked); $('#building').hidden = true; }, 60);
+}
+$('#bPrac').onclick = () => launch('practice');
+$('#bTest').onclick = () => launch('test');
 $('#bAgain').onclick = () => GAME.begin(mode);
 $('#bMenu').onclick = () => { $('#res').hidden = true; $('#start').hidden = false; };
 $('#bHint').onclick = () => HUD.closeHint();
-
-// post-processing: tone mapping, a touch of bloom and anti-aliasing on the main view only
-const pipe = new B.DefaultRenderingPipeline('pipe', true, scene, [cam]);
-pipe.fxaaEnabled = true; pipe.samples = 1;
-pipe.imageProcessingEnabled = true; pipe.imageProcessing.toneMappingEnabled = true; pipe.imageProcessing.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
-pipe.imageProcessing.exposure = 1.25; pipe.imageProcessing.contrast = 1.15;
-pipe.imageProcessing.vignetteEnabled = true; pipe.imageProcessing.vignetteWeight = 1.2;
-pipe.bloomEnabled = true; pipe.bloomThreshold = 0.85; pipe.bloomWeight = 0.12; pipe.bloomScale = 0.5;
-
-// mirrors see everything except the mirror glass itself
-scene.executeWhenReady(() => { const list = scene.meshes.filter(m => m.name !== 'mirror'); CARS.mirrors.forEach(m => m.rt.renderList = list); });
 
 newDrive();
 engine.runRenderLoop(() => {
   const dt = Math.min(0.05, engine.getDeltaTime() / 1000);
   if (running && !S.paused && !window.__manual) step(dt);
-  else if (!running && !S.done) TRAFFIC.step(dt, P);
+  else if (!running && !S.done && course !== 'trip') TRAFFIC.step(dt, P);
   stepView(dt);
   scene.render();
 });
 addEventListener('resize', () => engine.resize());
 $('#load').remove(); $('#start').hidden = false;
 // test hooks (used by tests/autopilot.js)
-window.__sim = { step, stepView, P, HUD, get S() { return S; }, KEYS, TRAFFIC, GAME, scene, engine, get running() { return running; } };
+window.__sim = { step, stepView, P, HUD, TRIP, get course() { return course; }, get S() { return S; }, KEYS, TRAFFIC, GAME, scene, engine, get running() { return running; } };

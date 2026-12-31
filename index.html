@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NSW driving test slice</title>
-<meta name="claude:search" content="A playable first-person 3D driving prototype set on a suburban NSW-style road with brick houses, kerbs and footpaths. You move off from the kerb, stop at a stop sign, turn left and take the third exit at a roundabout, using mirror and shoulder check keys, while the game marks errors like a driving test examiner. Browser driving simulator built with Babylon.js, with hint cards that pause the drive.">
+<title>NSW driving test simulator</title>
+<meta name="claude:search" content="A first-person 3D driving simulator for practising the NSW practical driving test. Pick the short standard test or the long Road Trip, drive with the keyboard and mouse, and a simulated examiner marks each zone. Includes practice hints and a guide to NSW road rules. Also: learner driver game, driving test practice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -17,12 +17,13 @@
   <div id="hintbar" hidden></div>
   <div id="log"></div>
   <div id="mode"></div>
+  <div id="prog" hidden></div>
   <div id="looks"></div>
   <div id="dash">
     <span class="arrow" id="il">◀</span>
     <div><div id="spd">0</div><div class="unit">km/h</div></div>
     <span id="gear">D</span>
-    <div id="limit"><b>50</b></div>
+    <div id="limit"><b>50</b></div><span id="lcap" hidden title="Learners may not drive faster than 90 km/h"><b>L</b>90</span>
     <span class="arrow" id="ir">▶</span>
   </div>
 </div>
@@ -30,28 +31,37 @@
 <div class="ov" id="start" hidden>
   <div class="card">
     <header>
-      <h1>NSW driving test: playable slice</h1>
-      <p>Move off from the kerb, stop at the stop sign and turn left, then take the third exit at the roundabout. The examiner is watching your checks.</p>
+      <h1>NSW driving test simulator</h1>
+      <p>Pick a drive. The examiner is watching your checks, signals, speed and decisions.</p>
     </header>
     <div class="body">
+      <div class="courses">
+        <button class="course" data-c="standard" aria-pressed="true"><b>Standard test</b><span>About 1 minute, 7 zones. A stop sign, a left turn and a roundabout in the suburbs.</span></button>
+        <button class="course" data-c="trip" aria-pressed="false"><b>Road Trip</b><span>8.8 km, about 13 minutes, 25 zones. Town, highway and village, with lights, a school zone, roadworks, a level crossing, wildlife and more.</span></button>
+      </div>
       <ul class="keys">
         <li><kbd>W</kbd><kbd>S</kbd> accelerate, brake</li>
         <li><kbd>G</kbd> switch between drive and reverse when stopped</li>
         <li><kbd>A</kbd><kbd>D</kbd> steer</li>
         <li><kbd>Q</kbd><kbd>E</kbd> left and right indicator</li>
         <li><kbd>Space</kbd> handbrake</li>
+        <li><kbd>Click</kbd> a mirror or the edge of the screen to look there</li>
+        <li><kbd>Swipe</kbd> the lever by the wheel: down for right, up for left</li>
         <li><kbd>Shift</kbd>+<kbd>S</kbd> emergency stop</li>
+        <li><kbd>Shift</kbd>+<kbd>W</kbd> full throttle, for overtaking</li>
         <li><kbd>1</kbd> left shoulder check</li>
         <li><kbd>2</kbd> left mirror</li>
         <li><kbd>3</kbd> rear-view mirror</li>
         <li><kbd>4</kbd> right mirror</li>
         <li><kbd>5</kbd> right shoulder check</li>
         <li><kbd>R</kbd> restart, <kbd>V</kbd> examiner voice on or off</li>
+        <li><kbd>N</kbd> skip to the next zone (Road Trip practice)</li>
       </ul>
       <p style="margin:0 0 8px">Hold a check key for a moment to make it count. In practice mode a hint card pauses the drive before each manoeuvre; close it and the steps stay at the top of the screen, lighting up as you do them. Test mode gives no hints. Like the real test, most fail items are recorded and the drive goes on; a crash or failing to give way ends it.</p>
       <div class="btns">
         <button id="bPrac">Start practice drive</button>
         <button id="bTest" class="alt">Start test drive</button>
+        <button id="bGuide" class="alt">Road rules and tips</button>
       </div>
       <p class="note">Prototype. Rules are simplified and some thresholds are guesses, such as the 3-second give-way gap. Speeding fails at 3 km/h or more over the limit held for 2 seconds. Test mode ends early only for a crash or failing to give way, like the real test. The car is an automatic. Needs a keyboard.</p>
     </div>
@@ -62,7 +72,9 @@
   <div class="card">
     <header><h2 class="ht" id="hTitle"></h2><p id="hText"></p></header>
     <div class="body">
+      <div id="hSigns" class="signs"></div>
       <ul class="steps" id="hSteps"></ul>
+      <p id="hTip" class="tipbox" hidden></p>
       <div class="btns"><button id="bHint">Got it, carry on</button></div>
       <p class="note">The drive is paused. Press Enter or the button to continue.</p>
     </div>
@@ -76,20 +88,38 @@
       <div id="score"></div>
       <div id="rBody"></div>
       <div class="btns"><button id="bAgain">Drive again</button><button id="bMenu" class="alt">Change mode</button></div>
-      <p class="note">Scored like the real test: each zone is marked for speed, position, decisions, hazards and control, and a pass needs 90% of the marks with no fail items. Three missed signals or three missed observation checks is a fail item. This route has 7 zones; the real test has 25.</p>
+      <p class="note" id="rNote"></p>
     </div>
   </div>
 </div>
 
+<div class="ov" id="guide" hidden>
+  <div class="card wide">
+    <header><h1>NSW road rules and driving tips</h1><p>What the Road Trip covers, with the official source for each rule.</p></header>
+    <div class="body"><div id="gBody"></div><div class="btns"><button id="bGuideX">Back</button></div></div>
+  </div>
+</div>
+
+<div class="ov" id="building" hidden><div class="card"><div class="body"><p style="margin:0;font-weight:600">Building the Road Trip map. This takes a few seconds the first time.</p></div></div></div>
+
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@9.36.0/babylon.js"></script>
 <script src="js/setup.js"></script>
 <script src="js/textures.js"></script>
-<script src="js/world.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/props.js"></script>
 <script src="js/vehicles.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/world.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/traffic.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/trip-route.js"></script>
+<script src="js/trip-signs.js"></script>
+<script src="js/trip-world.js"></script>
+<script src="js/trip-events.js"></script>
+<script src="js/trip-guide.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/main.js"></script>
+<script src="js/mouse.js"></script>
 </body>
 </html>

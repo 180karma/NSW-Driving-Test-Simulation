@@ -28,7 +28,10 @@ const ZONES = [
   { name: 'Around the roundabout and exit', next: () => S.phase === 'toFinish' && P.z < -32 },
   { name: 'Road ahead', straight: 'north', next: () => false },
 ];
-const newZone = i => ({ i, name: ZONES[i].name, box: { S: true, P: true, D: true, C: true, H: false, R: true }, why: {}, overT: 0, slowT: 0, laneT: 0, harshT: 0 });
+// The two tests share the marking below. A course supplies its zones, hints, road surface and rules (js/trip-events.js adds 'trip').
+const COURSES = { standard: { zones: ZONES, title: 'Standard test', onRoad: (x, z) => onRoad(x, z), limit: () => 50, hello: 'When you are ready, move off and drive straight ahead.' } };
+let course = 'standard';
+const newZone = i => ({ i, name: COURSES[course].zones[i].name, box: { S: true, P: true, D: true, C: true, H: false, R: true }, why: {}, overT: 0, slowT: 0, laneT: 0, harshT: 0 });
 const zone = () => S.zones[S.zones.length - 1];
 function lose(area, why) {
   const z = zone();
@@ -51,7 +54,7 @@ function newDrive() {
   S = { t: 0, phase: 'start', ind: 0, indSince: 0, look: {}, held: {}, pressed: {}, checks: [], fails: [], failItems: [], said: {}, stopped: false,
     stopChecked: false, over: 0, kerb: false, hit: false, rot: 0, lastAng: 0, wrongT: 0, done: false, paused: false, hintsShown: {}, hint: null,
     counts: { signal: 0, obs: 0 }, zones: [newZone(0)] };
-  TRAFFIC.reset();
+  if (course === 'trip') TRIP.begin(); else TRAFFIC.reset();
 }
 
 // Signal and observation checks don't cost zone boxes; each miss adds to a counter, and the third
@@ -80,6 +83,7 @@ function ringTTA(a) { const arc = wrap(a.th + 0.3) * RR; return arc < 2.6 * RR ?
 function stepRules(dt) {
   const t = S.t, kmh = P.vx * 3.6, fz = frontZ();
   for (const k in S.held) if (t - S.held[k] >= 0.25) S.look[k] = t;
+  if (course === 'trip') { TRIP.rules(dt); return; }
 
   // move to the next zone when its boundary is crossed
   const zi = zone().i;
@@ -108,7 +112,7 @@ function stepRules(dt) {
   if (Z.straight && kmh < 30 && !(S.phase === 'start')) {
     const [fx, fzz] = fwdOf(P.psi);  // held up only by a vehicle ahead in our lane
     const blocked = TRAFFIC.ai.some(a => { if (!a.vis) return false; const dx = a.x - P.x, dz = a.z - P.z, ahead = dx * fx + dz * fzz; return ahead > 0 && ahead < 30 && Math.abs(dx * fzz - dz * fx) < 3; });
-    if (!blocked) { z.slowT += dt; if (z.slowT > 6) lose('S', 'More than 20 km/h under the limit on a clear road.'); } else z.slowT = 0;
+    if (!blocked) { if (P.ax < 0.35) z.slowT += dt; /* not while still picking up speed */ if (z.slowT > 6) lose('S', 'More than 20 km/h under the limit on a clear road.'); } else z.slowT = 0;
   } else z.slowT = 0;
   // P: keep near the centre of the left lane on the straights
   if (Z.straight && Math.abs(P.vx) > 2) {
@@ -219,7 +223,7 @@ const HINTS = [
 ];
 function stepHints() {
   if (mode !== 'practice' || S.done) return;
-  for (const h of HINTS) {
+  for (const h of COURSES[course].hints || HINTS) {
     if (S.hintsShown[h.id] || !h.when()) continue;
     S.hintsShown[h.id] = true; S.hint = h;
     if (h.modal !== false) HUD.openHint(h);

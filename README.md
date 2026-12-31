@@ -6,7 +6,7 @@ The route is short. You move off from the kerb, stop at a stop sign and turn lef
 
 ## Run it
 
-Open `index.html` in a desktop browser. Babylon.js loads from jsDelivr, so you need a connection. A keyboard is required.
+Open `index.html` in a desktop browser. Babylon.js loads from jsDelivr, so you need a connection. You need a keyboard for the pedals and steering, and a mouse is recommended for looking and signalling.
 
 If your browser blocks local files, serve the folder:
 
@@ -22,14 +22,23 @@ python3 -m http.server
 | --- | --- |
 | W / S | Accelerate / brake (tap to brake gently, hold to brake firmly) |
 | Shift + S | Emergency stop (full brake) |
+| Shift + W | Full throttle (W alone pulls away gently, about 12 s to 50 km/h) |
 | A / D | Steer |
 | G | Switch between drive and reverse (when stopped) |
 | Q / E | Left / right indicator |
 | Space | Handbrake |
 | 1 to 5 | Left shoulder, left mirror, rear-view mirror, right mirror, right shoulder (hold) |
 | Enter | Close a hint card |
-| R | Restart |
+| R | Restart (press twice on the Road Trip) |
+| N | Skip to the next zone (Road Trip, practice mode) |
 | V | Examiner voice on/off |
+
+**With the mouse:**
+
+- **Look:** click the rear-view or right mirror where you see it, or the labelled areas at the edges of the screen for the left mirror and the shoulder checks. One click is a one-second glance, which counts as a check. Hold the button to keep looking.
+- **Indicate:** use the lever on the steering column. Press the button above the lever and swipe down over it for right. Swipe up from below for off, and up again for left. Each swipe moves the lever one position, and the lever stays where you leave it, so remember to cancel.
+
+In practice mode the areas to check, and the way to move the lever, are highlighted in amber.
 
 ## Modes
 
@@ -87,25 +96,65 @@ Signal checks: indicating for 5 s before moving off, 3 s before the left turn an
 - The H mark counts as shown whenever a hazard is present. Whether it should score at all is still open.
 - Mirror checks count if done in the last 10 s, or 6 s before an exit.
 
+## Road Trip
+
+Pick **Road Trip** on the start card for a drive about ten times longer than the standard test: 8.8 km, 25 zones, about 13 minutes. A clean standard drive takes about 1 minute.
+
+The route runs through a town, onto a highway and into a village. In order: moving off, a pedestrian crossing, a bus pulling out, traffic lights, a school zone, a children's crossing, a roundabout, a car pulling out, a Give Way T-intersection, an 80 road, a cyclist, a sharp bend, a stopped police car, a 100 highway at the learner limit of 90, kangaroos, an overtaking lane, a truck, roadworks, a level crossing, a one-lane bridge, a child chasing a ball, a right turn at lights, a main street with a reversing car, a left turn, and pulling over.
+
+It uses the same scoring as the standard test. **Road rules and tips** on the start card lists the NSW rules the drive covers, with a link to the official source for each (checked 31 December 2026).
+
+If you take a wrong turn, the car goes back to before the junction. Three wrong turns are fail item 14.
+
+**Steering help:** at speed on the Road Trip, the car follows the road's curve by itself and you steer around that. Keyboard steering is too coarse for highway bends without it.
+
+**Guessed thresholds on this drive** (to confirm):
+
+- Following closer than 3 s for 2 s loses the D mark; closer than 2 s for 2 s is fail item 18.
+- Give Way T-intersection: 5 s gap needed, under 2.5 s fails. Right turn at lights: 4 s needed, under 2 s fails.
+- A yellow light fails only if there was room to stop comfortably.
+- Passing the cyclist with less than 1.45 m fails item 4. The rule is 1 m at up to 60 km/h and 1.5 m above that.
+- Parking more than 0.5 m from the kerb at the end fails item 17.
+
 ## Code layout
 
 | File | What it does |
 | --- | --- |
 | `js/setup.js` | Engine, scene, sun and shadows, sky, layout constants, mesh helpers |
-| `js/textures.js` | Procedural colour, normal and height maps (parallax occlusion) for asphalt, brick, roof tiles, grass, interior trims |
+| `js/textures.js` | Procedural PBR maps (base colour, normal and height, occlusion/roughness/metal) for every surface, plus shader add-ons for road cracks, worn paint and wind |
+| `js/kit.js` | World-building kit: merged roads, kerbs and markings in 200 m cells; instanced props with levels of detail |
+| `js/props.js` | Procedural trees, houses, shops, street furniture and grass blades |
+| `js/gfx.js` | GTAO ambient occlusion, tone mapping, bloom, anti-aliasing, quality levels, mirror updates |
 | `js/world.js` | Roads, junction, roundabout with flared approaches, kerbs, footpaths, signs, houses, trees; `onRoad()` |
 | `js/vehicles.js` | Car bodies, the player's cockpit, steering wheel, mirrors (render targets), instrument cluster, nav screen |
 | `js/physics.js` | Vehicle dynamics: bicycle model with tyre slip and grip limits, weight transfer, automatic gearbox with torque converter, brakes, drag |
 | `js/traffic.js` | Traffic cars and their give-way behaviour |
 | `js/rules.js` | Route phases, zones and zone marks, fail items, signal and observation checks, practice hints |
 | `js/hud.js` | HUD, examiner voice, hint card and bar, results card with the zone table |
-| `js/main.js` | Input, audio, game loop, driver's view, post-processing |
+| `js/mouse.js` | Mouse input: clickable look areas, the 3D indicator lever and its swipe control |
+| `js/trip-route.js` | Road Trip: route geometry, junctions, speed limits, lane widths |
+| `js/trip-signs.js` | Road Trip: NSW road signs, drawn in code |
+| `js/trip-world.js` | Road Trip: roads, scenery, signals, road users |
+| `js/trip-events.js` | Road Trip: the 25 zones, traffic situations and what the examiner marks |
+| `js/trip-guide.js` | Road Trip: hint cards, driving tips, rules guide with sources |
+| `js/main.js` | Keyboard input, audio, game loop, driver's view, post-processing |
 
 The scripts are classic scripts that share one global scope, loaded in the order shown in `index.html`.
 
 The car physics is a custom model rather than Rapier. A bicycle model with a tyre grip limit covers what a driving test needs, which is road-speed handling. It also avoids loading WebAssembly. Rapier can come in later for collisions with kerbs and other cars.
 
+## Graphics
+
+Everything is generated in the browser; there are no image or model files.
+
+- **PBR:** every lit surface uses a physically based material, lit by a sun with cascaded shadows and by light from the procedural sky.
+- **GTAO:** Babylon.js has no built-in GTAO, so `js/gfx.js` implements it from the depth buffer (Jimenez et al., 2016).
+- **Instancing:** each tree, house, fence panel or parked car type is built once and drawn many times.
+- **Quality:** pick Low to Ultra on the start card. Auto starts on High and steps down if frames take longer than about 26 ms.
+
 ## Tests
+
+`npm test` runs four files: `tests/run.js` (below), `tests/gfx.js` (graphics), `tests/mouse.js` (look areas and lever) and `tests/trip.js`. The last one drives the whole Road Trip with a scripted driver, then repeats parts of it with one mistake at a time and checks what the examiner marks (34 checks).
 
 `tests/run.js` runs the whole suite in headless Chrome in about 10 seconds. It stops rendering and steps the simulation directly. A scripted driver in `tests/driver.js` drives the route in many different ways, and the runner checks the examiner's marks for each one.
 

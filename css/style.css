@@ -77,3 +77,42 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .zt td.miss{color:#c27c00;font-weight:800}
 .legend{font-size:13px;color:#4a5668;margin:4px 0 8px}
 .scroll{overflow-x:auto}
+
+/* mouse control (js/mouse.js): clickable look areas and the lever label */
+.lookzone{position:absolute;pointer-events:auto;cursor:pointer;touch-action:none;user-select:none;border:2px solid transparent;border-radius:10px;display:flex;align-items:flex-end;justify-content:center;transition:border-color .15s,background .15s}
+.lookzone[hidden]{display:none}
+.lookzone i{font-style:normal;font-size:12px;font-weight:600;line-height:1.2;text-align:center;padding:3px 6px;margin:4px;border-radius:6px;background:#0b1b33cc;opacity:0;transition:opacity .15s}
+.lookzone.edge{align-items:center;background:#0b1b3333;border-color:#cbedfd40}
+.lookzone.edge i{opacity:.85}
+.lookzone:hover,.lookzone.held{border-color:var(--sky)}
+.lookzone:hover i,.lookzone.want i{opacity:1}
+.lookzone.want{border-color:var(--amber);box-shadow:0 0 14px #ffb81c80}
+#leverTip{position:absolute;transform:translateY(-50%);display:grid;gap:4px;font-size:13px;font-weight:600}
+#leverTip[hidden]{display:none}
+#leverTip span{background:#0b1b33dd;border:1px solid #cbedfd55;border-radius:6px;padding:2px 8px;white-space:nowrap}
+#leverTip span:empty{display:none}
+#leverTip span.want{background:var(--amber);border-color:var(--amber);color:#1a1200}
+/* the check list sits at the lower left so it does not cover the wheel and lever */
+#looks{left:14px;bottom:14px;transform:none;flex-direction:column;gap:4px}
+#looks span{pointer-events:auto;cursor:pointer;touch-action:none;user-select:none;text-align:left}
+#looks span b{display:inline-block;min-width:16px;margin-right:4px;font-size:13px}
+
+/* Road Trip: course picker, progress, signs and the rules guide */
+.courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0 0 16px}
+.course{display:block;text-align:left;background:#fff;color:var(--navy);border:2px solid #c3cede;padding:12px 14px;min-height:0}
+.course b{display:block;font-size:18px}.course span{display:block;font-weight:400;font-size:14px;color:#3b4a60;margin-top:2px}
+.course[aria-pressed=true]{border-color:var(--navy);background:#e6f4fd;box-shadow:inset 0 0 0 1px var(--navy)}
+#say{max-width:min(640px,50vw)}
+#prog{position:absolute;top:52px;right:14px;background:#0b1b33dd;padding:6px 12px 10px;border-radius:8px;font-size:13px;max-width:min(280px,24vw);overflow:hidden}
+#prog[hidden]{display:none}#prog b{color:var(--sky);margin-right:4px}#prog i{position:absolute;left:0;bottom:0;height:4px;background:var(--green)}
+#limit.l3 b{font-size:14px}
+#lcap{display:flex;align-items:center;gap:5px;font-weight:800;font-size:18px}#lcap[hidden]{display:none}#lcap b{background:var(--amber);color:#111;padding:0 7px;border-radius:3px}
+.signs{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 14px}.signs:empty{display:none}
+.tipbox{background:#e6f4fd;border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.partt{background:var(--amber);color:#111}
+#res li.tip::before{content:"›";color:var(--navy)}
+.card.wide{max-width:920px}
+#gBody h2{font-size:20px;margin:22px 0 8px}#gBody h2:first-child{margin-top:0}
+.rule{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid #e3e8ef;font-size:15px}
+.rule .pics{display:flex;flex-direction:column;gap:6px;align-items:center}.rule b{display:block}.rule a{color:#0a4ea2;font-size:13px}
+@media(max-width:640px){#prog{top:auto;bottom:150px}}
