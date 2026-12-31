@@ -153,7 +153,7 @@ Everything is generated in the browser; there are no image or model files.
 
 ## Tests
 
-`npm test` runs two files: `tests/run.js` (below) and `tests/mouse.js`, which sends real mouse events to the look areas and the lever.
+`npm test` runs four files: `tests/run.js` (below), `tests/gfx.js` (graphics), `tests/mouse.js` (look areas and lever) and `tests/trip.js`. The last one drives the whole Road Trip with a scripted driver, then repeats parts of it with one mistake at a time and checks what the examiner marks (34 checks).
 
 `tests/run.js` runs the whole suite in headless Chrome in about 10 seconds. It stops rendering and steps the simulation directly. A scripted driver in `tests/driver.js` drives the route in many different ways, and the runner checks the examiner's marks for each one.
 
