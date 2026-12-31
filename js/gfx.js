@@ -77,7 +77,7 @@ const GFX = (() => {
     p4.onApply = e => { e.setTextureFromPostProcess('sceneTex', p1); e.setFloat('strength', 1); e.setFloat('debug', debug); };
     return [p1, p2, p3, p4];
   }
-  const NO_DEPTH = new Set(['sky', 'decal', 'hills', 'mirror']);
+  const NO_DEPTH = new Set(['sky', 'decal', 'hills', 'mirror', 'tuft-blade']);
 
   // ---------- the rest of the chain ----------
   let pipe = null;
@@ -85,7 +85,7 @@ const GFX = (() => {
     const p = new B.DefaultRenderingPipeline('pipe', true, scene, [cam]);
     p.samples = q.ao ? 1 : q.msaa; p.fxaaEnabled = q.fxaa;
     p.imageProcessingEnabled = true; const ip = p.imageProcessing;
-    ip.toneMappingEnabled = true; ip.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES; ip.exposure = 1.0; ip.contrast = 1.12;
+    ip.toneMappingEnabled = true; ip.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES; ip.exposure = 1.45; ip.contrast = 1.04;
     ip.vignetteEnabled = true; ip.vignetteWeight = 1.1; ip.vignetteColor = new B.Color4(0, 0, 0, 0);
     p.bloomEnabled = q.bloom; p.bloomThreshold = 1.1; p.bloomWeight = 0.16; p.bloomKernel = 48; p.bloomScale = 0.5;
     p.sharpenEnabled = q.sharpen; if (q.sharpen) { p.sharpen.edgeAmount = 0.18; p.sharpen.colorAmount = 1; }
@@ -95,13 +95,18 @@ const GFX = (() => {
   // ---------- quality ----------
   const LEVELS = {
     low:    { ao: false, msaa: 1, fxaa: true, bloom: false, sharpen: false, cascades: 2, shadow: 1024, far: 90, pcf: 2, pom: false, grass: 0, detail: 0.65, scale: 1.35, mirrorEvery: 4 },
-    medium: { ao: true, aoScale: 0.5, slices: 2, steps: 4, msaa: 1, fxaa: true, bloom: true, sharpen: true, cascades: 3, shadow: 1024, far: 150, pcf: 1, pom: false, grass: 16, detail: 0.85, scale: 1, mirrorEvery: 3 },
-    high:   { ao: true, aoScale: 0.5, slices: 3, steps: 6, msaa: 4, fxaa: true, bloom: true, sharpen: true, cascades: 4, shadow: 2048, far: 240, pcf: 1, pom: true, grass: 24, detail: 1, scale: 1, mirrorEvery: 2 },
+    medium: { ao: true, aoScale: 0.5, slices: 2, steps: 4, msaa: 1, fxaa: true, bloom: true, sharpen: true, cascades: 2, shadow: 1536, far: 110, pcf: 1, pom: false, grass: 16, detail: 0.85, scale: 1, mirrorEvery: 3 },
+    high:   { ao: true, aoScale: 0.5, slices: 3, steps: 6, msaa: 4, fxaa: true, bloom: true, sharpen: true, cascades: 3, shadow: 2048, far: 200, pcf: 1, pom: true, grass: 24, detail: 1, scale: 1, mirrorEvery: 2 },
     ultra:  { ao: true, aoScale: 1, slices: 4, steps: 8, msaa: 4, fxaa: true, bloom: true, sharpen: true, cascades: 4, shadow: 4096, far: 300, pcf: 0, pom: true, grass: 32, detail: 1.35, scale: 1, mirrorEvery: 1 },
   };
+  // Materials never change once their shaders are built, so freezing them skips most per-draw state
+  // checks and roughly halves the CPU time of a frame. Wind-blown and animated ones stay live.
+  const LIVE = m => m.name.startsWith('leaf') || m.name === 'blade' || m.name === 'skyM';
+  let thaw = 0;
+  const unfreeze = () => { for (const m of scene.materials) if (m.isFrozen) m.unfreeze(); thaw = 0; };
   let level = null, auto = true, Q = null;
   function set(name) {
-    if (level === name) return; level = name; Q = LEVELS[name];
+    if (level === name) return; level = name; Q = LEVELS[name]; unfreeze();
     if (pipe) { pipe.dispose(); pipe = null; }
     if (ao) { ao.forEach(p => p.dispose(cam)); ao = null; }
     if (depth) { scene.disableDepthRenderer(cam); depth = null; }
@@ -133,6 +138,7 @@ const GFX = (() => {
   let f = 0; const slots = scene.customRenderTargets; const skip = new Set(['mirror', 'mirrorCase', 'grass']);
   CARS.mirrors.forEach((m, i) => { m.rt.renderListPredicate = o => !skip.has(o.name) && !o.name.startsWith('tuft'); });
   scene.onBeforeRenderObservable.add(() => {
+    if (++thaw % 90 === 0) for (const m of scene.materials) if (!m.isFrozen && !LIVE(m)) m.freeze();
     f++; const n = Math.max(1, Q.mirrorEvery);
     CARS.mirrors.forEach((m, i) => { const on = (f + i) % n === 0, k = slots.indexOf(m.rt); if (on && k < 0) slots.push(m.rt); if (!on && k >= 0) slots.splice(k, 1); });
     const p = cam.globalPosition; sun.position.set(p.x - sun.direction.x * 150, p.y - sun.direction.y * 150, p.z - sun.direction.z * 150);
@@ -140,5 +146,5 @@ const GFX = (() => {
 
   let saved = 'auto'; try { saved = localStorage.getItem('gfx') || 'auto'; } catch (e) { }
   auto = !LEVELS[saved]; set(auto ? 'high' : saved);
-  return { set(n) { auto = false; set(n); }, get level() { return level; }, get pipe() { return pipe; }, LEVELS, NO_DEPTH, debugAO(v) { debug = v ? 1 : 0; } };
+  return { refresh: unfreeze, set(n) { auto = false; set(n); }, get level() { return level; }, get pipe() { return pipe; }, LEVELS, NO_DEPTH, debugAO(v) { debug = v ? 1 : 0; } };
 })();

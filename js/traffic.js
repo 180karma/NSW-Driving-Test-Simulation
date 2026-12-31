@@ -5,7 +5,7 @@ const TRAFFIC = (() => {
   const ang = (x, z) => Math.atan2(-z, x - CX);
   const wrap = a => { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; };
   const ai = [];
-  const pool = { ring: CARS.model('#d9a21b'), west: CARS.model('#b5332e'), east: CARS.model('#e8e8e8') };
+  const pool = { ring: CARS.model('#d9a21b'), west: CARS.model('#b5332e', false, 'suv'), east: CARS.model('#e8e8e8', false, 'ute') };
   function reset() {
     ai.length = 0;
     ai.push({ kind: 'ring', th: 2.4, r: RR, v: 7, vmax: 7.5, dir: [0, 1], x: CX, z: 0, g: pool.ring, vis: true });
