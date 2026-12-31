@@ -99,7 +99,10 @@ Signal checks: indicating for 5 s before moving off, 3 s before the left turn an
 | File | What it does |
 | --- | --- |
 | `js/setup.js` | Engine, scene, sun and shadows, sky, layout constants, mesh helpers |
-| `js/textures.js` | Procedural colour, normal and height maps (parallax occlusion) for asphalt, brick, roof tiles, grass, interior trims |
+| `js/textures.js` | Procedural PBR maps (base colour, normal and height, occlusion/roughness/metal) for every surface, plus shader add-ons for road cracks, worn paint and wind |
+| `js/kit.js` | World-building kit: merged roads, kerbs and markings in 200 m cells; instanced props with levels of detail |
+| `js/props.js` | Procedural trees, houses, shops, street furniture and grass blades |
+| `js/gfx.js` | GTAO ambient occlusion, tone mapping, bloom, anti-aliasing, quality levels, mirror updates |
 | `js/world.js` | Roads, junction, roundabout with flared approaches, kerbs, footpaths, signs, houses, trees; `onRoad()` |
 | `js/vehicles.js` | Car bodies, the player's cockpit, steering wheel, mirrors (render targets), instrument cluster, nav screen |
 | `js/physics.js` | Vehicle dynamics: bicycle model with tyre slip and grip limits, weight transfer, automatic gearbox with torque converter, brakes, drag |
@@ -112,6 +115,15 @@ Signal checks: indicating for 5 s before moving off, 3 s before the left turn an
 The scripts are classic scripts that share one global scope, loaded in the order shown in `index.html`.
 
 The car physics is a custom model rather than Rapier. A bicycle model with a tyre grip limit covers what a driving test needs, which is road-speed handling. It also avoids loading WebAssembly. Rapier can come in later for collisions with kerbs and other cars.
+
+## Graphics
+
+Everything is generated in the browser; there are no image or model files.
+
+- **PBR:** every lit surface uses a physically based material, lit by a sun with cascaded shadows and by light from the procedural sky.
+- **GTAO:** Babylon.js has no built-in GTAO, so `js/gfx.js` implements it from the depth buffer (Jimenez et al., 2016).
+- **Instancing:** each tree, house, fence panel or parked car type is built once and drawn many times.
+- **Quality:** pick Low to Ultra on the start card. Auto starts on High and steps down if frames take longer than about 26 ms.
 
 ## Tests
 

@@ -64,7 +64,6 @@ function stepView(dt) {
   car.position.set(P.x, P.bump + (P.offRoad ? 0.08 : 0), P.z);
   car.rotation.set(P.pitch, P.psi, P.roll);
   wheelSpin.rotation.y = P.delta * PHYS.C.ratio;
-  sun.position.set(P.x - sun.direction.x * 120, -sun.direction.y * 120, P.z - sun.direction.z * 120);
   AUDIO.engine(P.rpm, P.thr, running && !S.paused);
   HUD.update();
 }
@@ -93,17 +92,6 @@ $('#bTest').onclick = () => GAME.begin('test');
 $('#bAgain').onclick = () => GAME.begin(mode);
 $('#bMenu').onclick = () => { $('#res').hidden = true; $('#start').hidden = false; };
 $('#bHint').onclick = () => HUD.closeHint();
-
-// post-processing: tone mapping, a touch of bloom and anti-aliasing on the main view only
-const pipe = new B.DefaultRenderingPipeline('pipe', true, scene, [cam]);
-pipe.fxaaEnabled = true; pipe.samples = 1;
-pipe.imageProcessingEnabled = true; pipe.imageProcessing.toneMappingEnabled = true; pipe.imageProcessing.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
-pipe.imageProcessing.exposure = 1.25; pipe.imageProcessing.contrast = 1.15;
-pipe.imageProcessing.vignetteEnabled = true; pipe.imageProcessing.vignetteWeight = 1.2;
-pipe.bloomEnabled = true; pipe.bloomThreshold = 0.85; pipe.bloomWeight = 0.12; pipe.bloomScale = 0.5;
-
-// mirrors see everything except the mirror glass itself
-scene.executeWhenReady(() => { const list = scene.meshes.filter(m => m.name !== 'mirror'); CARS.mirrors.forEach(m => m.rt.renderList = list); });
 
 newDrive();
 engine.runRenderLoop(() => {
