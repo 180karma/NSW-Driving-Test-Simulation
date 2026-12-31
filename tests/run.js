@@ -71,7 +71,7 @@ const SCENARIOS = [
   { name: 'takes the first exit', opts: { round: { exit: 1, ind: false } }, expect: expectExactly({ off: 'third exit', title: 'Off route', errors: ['Right indicator on approach'], pass: false }) },
   { name: 'takes the second exit', opts: { round: { exit: 2, ind: false } }, expect: expectExactly({ off: 'third exit', title: 'Off route', errors: ['Right indicator on approach'], pass: false }) },
   // vehicle control
-  { name: 'mounts the kerb on the first straight', opts: { kerb: true }, expect: expectExactly({ fails: ['Mounted the kerb'], lost: ['1C'], allowLost: ['1P', '2P', '2C'], pass: false }) },
+  { name: 'mounts the kerb on the first straight', opts: { kerb: true }, expect: expectExactly({ fails: ['Mounted the kerb'], lost: ['1C'], allowLost: ['1P', '2P', '2C', '2S'], pass: false }) },
   { name: 'runs into a parked car', opts: { collide: true }, expect: expectExactly({ fails: ['Collision with another vehicle'], ...crash, pass: false }) },
   // test mode: only unsafe fail items end the drive early
   { name: 'test mode: rolled stop sign is recorded, drive goes on', opts: { mode: 'test', stop: 'none', noCross: true }, expect: expectExactly({ fails: ['Did not stop at the stop sign'], allowLost: ['C'], title: 'Drive complete', pass: false }) },
@@ -83,7 +83,8 @@ const SCENARIOS = [
 const PHYSICS = [
   ['idle creep in drive', r => r.creepKmh > 3 && r.creepKmh < 9, r => `${r.creepKmh.toFixed(1)} km/h (want 3 to 9)`],
   ['holding the brake keeps the car still', r => Math.abs(r.heldKmh) < 0.1, r => `${r.heldKmh.toFixed(2)} km/h`],
-  ['0 to 50 km/h time', r => r.to50 > 5 && r.to50 < 11, r => `${r.to50.toFixed(1)} s (want 5 to 11, a small automatic hatch)`],
+  ['0 to 50 km/h at the normal pedal', r => r.to50 > 10 && r.to50 < 14, r => `${r.to50.toFixed(1)} s (want 10 to 14, everyday driving)`],
+  ['0 to 50 km/h at full throttle (Shift)', r => r.to50full > 5 && r.to50full < 9, r => `${r.to50full.toFixed(1)} s (want 5 to 9, a small automatic hatch)`],
   ['upshifts by 50 km/h', r => r.gearAt50 >= 2, r => `gear ${r.gearAt50}`],
   ['stopping distance from 50 km/h', r => r.brakeDist > 9 && r.brakeDist < 22, r => `${r.brakeDist.toFixed(1)} m (want 9 to 22)`],
   ['reverse engages at rest and drives backwards', r => r.gearToggleAtRest && r.reverseKmh < -2, r => `toggle ${r.gearToggleAtRest}, ${r.reverseKmh.toFixed(1)} km/h`],

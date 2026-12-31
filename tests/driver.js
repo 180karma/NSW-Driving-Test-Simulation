@@ -105,7 +105,8 @@ window.__drive = async function drive(o = {}) {
     }
     if (ph === 'inRound') { vt = 6; if (S().rot < -2.6 || (opt.round.exit < 3 && S().rot < -0.6)) { if (opt.exit.ind) ind(-1); if (opt.exit.mirror) look('2'); } }
     if (ph === 'toFinish') { vt = Math.min(9, opt.cruise / 3.6); if (P.z < -30 && opt.cancel) ind(0); }
-    K.w = P.vx < vt - 0.3; K.s = vt === 0 || P.vx > vt + 0.8; K.shift = false;
+    K.w = P.vx < vt - 0.3; K.s = vt === 0 || P.vx > vt + 0.8;
+    K.shift = K.w && !!(opt.spike || opt.collide || opt.round.wrongWay);   // these bad drives use full throttle
     if (opt.harsh && ph === 'toStop' && front < 22 && !stopHeld) { K.s = true; K.shift = true; K.w = false; }
     sim.step(dt); maxKmh = Math.max(maxKmh, P.vx * 3.6);
     if (i % 90 === 0) await new Promise(r => setTimeout(r, 0));
@@ -130,6 +131,7 @@ window.__physics = function () {
   { const P = PHYS.create(); run(P, none, 6); out.creepKmh = P.vx * 3.6; }
   { const P = PHYS.create(); run(P, { ...none, down: true }, 6); out.heldKmh = P.vx * 3.6; }
   { const P = PHYS.create(); out.to50 = run(P, { ...none, up: true }, 30, p => p.vx * 3.6 >= 50); out.gearAt50 = P.gear; out.rpmAt50 = P.rpm; }
+  { const P = PHYS.create(); out.to50full = run(P, { ...none, up: true, hard: true }, 30, p => p.vx * 3.6 >= 50); }
   { const P = PHYS.create(); run(P, { ...none, up: true }, 30, p => p.vx * 3.6 >= 50); const z0 = P.z; out.brakeTime = run(P, { ...none, down: true }, 10, p => p.vx <= 0); out.brakeDist = Math.abs(P.z - z0); }
   { const P = PHYS.create(); out.gearToggleAtRest = PHYS.toggleGear(P); run(P, { ...none, up: true }, 3); out.reverseKmh = P.vx * 3.6; }
   { const P = PHYS.create(); run(P, { ...none, up: true }, 30, p => p.vx * 3.6 >= 30); out.gearToggleMoving = PHYS.toggleGear(P); }

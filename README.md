@@ -22,6 +22,7 @@ python3 -m http.server
 | --- | --- |
 | W / S | Accelerate / brake (tap to brake gently, hold to brake firmly) |
 | Shift + S | Emergency stop (full brake) |
+| Shift + W | Full throttle (W alone pulls away gently, about 12 s to 50 km/h) |
 | A / D | Steer |
 | G | Switch between drive and reverse (when stopped) |
 | Q / E | Left / right indicator |

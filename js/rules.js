@@ -112,7 +112,7 @@ function stepRules(dt) {
   if (Z.straight && kmh < 30 && !(S.phase === 'start')) {
     const [fx, fzz] = fwdOf(P.psi);  // held up only by a vehicle ahead in our lane
     const blocked = TRAFFIC.ai.some(a => { if (!a.vis) return false; const dx = a.x - P.x, dz = a.z - P.z, ahead = dx * fx + dz * fzz; return ahead > 0 && ahead < 30 && Math.abs(dx * fzz - dz * fx) < 3; });
-    if (!blocked) { z.slowT += dt; if (z.slowT > 6) lose('S', 'More than 20 km/h under the limit on a clear road.'); } else z.slowT = 0;
+    if (!blocked) { if (P.ax < 0.35) z.slowT += dt; /* not while still picking up speed */ if (z.slowT > 6) lose('S', 'More than 20 km/h under the limit on a clear road.'); } else z.slowT = 0;
   } else z.slowT = 0;
   // P: keep near the centre of the left lane on the straights
   if (Z.straight && Math.abs(P.vx) > 2) {

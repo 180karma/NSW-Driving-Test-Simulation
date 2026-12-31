@@ -11,6 +11,7 @@ const PHYS = (() => {
     idle: 780, red: 6300, stall: 2300,          // engine speeds (rpm)
     maxSteer: 0.56, ratio: 15.5,                 // road-wheel lock (rad) and steering ratio
     cda: 0.66, crr: 0.013, brakeMax: 10500, creep: 520, revMax: 3.6,
+    gas0: 0.6, gasFull: 28,                      // normal pedal position at rest, and the speed (m/s) where it reaches full
   };
   const L = C.a + C.b;
   const torque = rpm => { const x = Math.min(rpm, C.red) / 1000; return Math.max(0, 0.5 * (118 + 42 * x - 4.8 * x * x)); };
@@ -25,7 +26,10 @@ const PHYS = (() => {
     const sub = 4, h = dt / sub;
     // pedals ramp like a foot, not a switch
     const gas = inp.up, brake = inp.down;
-    P.thr += ((gas ? 1 : 0) - P.thr) * Math.min(1, dt * (gas ? 3.5 : 8));
+    // Keyboard accelerator: holding the key presses the pedal part way at low speed and further as the car speeds up,
+    // so it pulls away like everyday driving. Shift gives full throttle.
+    const gasTgt = !gas ? 0 : inp.hard ? 1 : Math.min(1, C.gas0 + (1 - C.gas0) * Math.pow(Math.abs(P.vx) / C.gasFull, 1.5));
+    P.thr += (gasTgt - P.thr) * Math.min(1, dt * (gas ? (inp.hard ? 3.5 : 1.8) : 8));
     P.brakeHold = brake ? (P.brakeHold || 0) + dt : 0;
     // Keyboard brake: a tap brakes gently, a hold firmly (about 5.5 m/s²); full pressure with Shift held (emergency stop) or after a 2.5 s hold.
     // `long` (Road Trip) keeps a long hold firm rather than full, because stopping from 90 km/h takes over 4 s.
