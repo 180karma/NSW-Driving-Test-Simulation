@@ -29,7 +29,7 @@ const TRIPW = (() => {
     for (const j of R.J) cuts = cuts.flatMap(([a, b]) => j.sb <= a || j.sa >= b ? [[a, b]] : [[a, j.sa], [j.sb, b]].filter(c => c[1] - c[0] > 0.2));
     return cuts.flatMap(([a, b]) => { const n = Math.ceil((b - a) / max); return Array.from({ length: n }, (_, i) => [a + (b - a) * i / n, a + (b - a) * (i + 1) / n]); });
   }
-  const PAINT = () => flat('#efefe8', -4);
+  const PAINT = () => T.paint;
   function mark(s0, s1, l, w = 0.12, on = 0, off = 0) {
     const f = typeof l === 'function' ? l : () => l;
     for (const [a, b] of pieces(s0, s1)) {
@@ -69,9 +69,7 @@ const TRIPW = (() => {
 
   // ---- roads ----
   function roads() {
-    const ground = meshFrom('tripGrass', [-4200, -0.02, -5200, 4200, -0.02, -5200, 4200, -0.02, 5200, -4200, -0.02, 5200], [0, 1, 2, 0, 2, 3], [-840, 1040, 840, 1040, 840, -1040, -840, -1040], [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
-    ground.material = T.grass; ground.receiveShadows = true; ground.isPickable = false; ground.parent = root;
-    const road = T.road.clone('tripRoad'); road.zOffset = -1.5; const conc = T.concrete.clone('tripConc'); conc.zOffset = -1;
+    const road = T.road, conc = T.concrete;
     const eL = s => R.edgeL(s) - R.shoulder(s), eR = s => R.edgeR(s) + R.shoulder(s), dirt = flat('#9a8a6c', -0.7);
     for (const [a, b] of pieces(0, R.len)) {
       const fr = frames(a, b, 3); strip(fr, eL, eR, 0.02, road, 'road');
@@ -137,7 +135,7 @@ const TRIPW = (() => {
     for (const n of ['lights1', 'lights2']) { const j = R.junction(n); for (const a of j.arms) jbar(j, a.a, JR + 1.1, a.rel === 180 ? 0.1 : 0.1, HW, 0.45); for (const a of j.arms) for (const d of [-1.5, 1.5]) jbar(j, a.a, JR - 1.6 + d, -HW, HW, 0.12); }
     { const j = R.junction('tee'); jbar(j, j.arms[2].a, 5.4, 0.15, HW + 2, 0.35, 0.6, 0.35); }
     for (const n of ['pullout', 'truckoff']) { const j = R.junction(n); jbar(j, j.psi + Math.PI / 2, 4.2, 0.1, HW + 1, 0.3, 0.6, 0.35); }
-    bar(M_.rail - 7.2, -L, L - 0.1, 0.45); bar(M_.bridge0 - 16.5, -L, L - 0.1, 0.35, 0.6, 0.35); bar(M_.rwstop, -L, L - 0.1, 0.4);
+    bar(M_.rail - 7.2, -L, L - 0.1, 0.45); bar(M_.bridge0 - 33.6, -L, L - 0.1, 0.35, 0.6, 0.35); bar(M_.rwstop, -L, L - 0.1, 0.4);
     // angled parking bays in the main street
     for (let i = -4; i <= 4; i++) { const p = R.at(M_.reverse + i * 7.4 - 2.6, -4.2); strip([-3.2, 3.2].map(q => { const f = R.fwd(p.psi + Math.PI / 4); return { x: p.x + f[0] * q, z: p.z + f[1] * q, psi: p.psi + Math.PI / 4, s: q }; }), -0.05, 0.05, 0.046, PAINT(), 'paint'); }
   }
@@ -155,7 +153,7 @@ const TRIPW = (() => {
     for (let s = M_.bend0 + 12; s < M_.bend1 + 6; s += 20) sign('chevron', s, { l: R.edgeL(s) - 3.2, y: 1.3 });
     sign('speed100', M_.hundred); sign('wroo', M_.roo - 200); sign('otlane', M_.ot0 - 300); sign('keepleft', M_.ot0 + 20); sign('keepleft', M_.ot0 + 420); sign('wmerge', M_.ot1 - 260); sign('wmerge', M_.ot1 - 260, { l: R.edgeR(0) + 2.6 });
     sign('rest', M_.rest - 180); sign('wside', M_.truckoff - 160); sign('speed80', M_.rw80); sign('rwahead', M_.rw80 + 45); sign('rwstop', M_.rw80 + 115); sign('speed40', M_.rw40); sign('speed40', M_.rw40, { l: R.edgeR(0) + 2.4 }); sign('rwend', M_.rwend - 6); sign('speed80', M_.rwend);
-    sign('wrail', M_.rail - 170); sign('speed60', M_.sixty2); sign('wbridge', M_.bridge0 - 115); sign('onelane', M_.bridge0 - 60); sign('giveway', M_.bridge0 - 17.5);
+    sign('wrail', M_.rail - 170); sign('speed60', M_.sixty2); sign('wbridge', M_.bridge0 - 115); sign('onelane', M_.bridge0 - 72); sign('giveway', M_.bridge0 - 34.5);
     sign('town2', M_.town2 - 50); sign('speed50', M_.town2); sign('wlights', M_.lights2 - 100); sign('area40', M_.forty2); sign('area40', M_.forty2, { l: R.edgeR(M_.forty2) + 1 }); sign('speed50', M_.forty3); sign('wcross', M_.leftturn - 75);
 
     // traffic lights
@@ -194,7 +192,7 @@ const TRIPW = (() => {
     // roadworks: cones, a digger and barriers in the closed lane
     { const cone = B.MeshBuilder.CreateCylinder('cone', { diameterBottom: 0.34, diameterTop: 0.05, height: 0.72, tessellation: 14 }, scene); cone.material = M('#ff5a1f'); cone.isVisible = false; const band = B.MeshBuilder.CreateCylinder('band', { diameterBottom: 0.24, diameterTop: 0.17, height: 0.16, tessellation: 14 }, scene); band.material = M('#f7f7f2'); band.isVisible = false;
       const at = (s, l) => { const p = R.at(s, l), n = new B.TransformNode('cone', scene); n.parent = root; n.position.set(p.x, 0, p.z); for (const [src, y] of [[cone, 0.36], [band, 0.42]]) { const i = src.createInstance('ci'); i.parent = n; i.position.y = y; } cones.push({ i: cones.length, n, x: p.x, z: p.z }); };
-      const w0 = R.RW[0] - 20, w1 = R.RW[1] + 20; for (let s = w0 + 1; s <= w1 - 1; s += 5) at(s, -L + 0.2 + R.lane(s));
+      const w0 = R.RW[0] - 30, w1 = R.RW[1] + 30; for (let s = w0 + 2; s <= w1 - 2; s += 5) at(s, -L + 0.05 + R.lane(s < R.RW[0] ? s - 3 : s > R.RW[1] ? s + 3 : s));
       const n = nodeAt((w0 + w1) / 2 + 6, -0.4), y = M('#f2b01e', { spec: 0.3 }), k = M('#22252a'); boxP(2, 0.7, 3, 0, 0.45, 0, k, n); boxP(1.9, 1.1, 2.4, 0, 1.4, 0.3, y, n); boxP(0.9, 1.2, 1.1, -0.4, 2.3, -0.3, k, n); const arm = boxP(0.3, 0.35, 3.4, 0.4, 2.5, -2, y, n); arm.rotation.x = 0.5; const arm2 = boxP(0.25, 0.28, 2.2, 0.4, 2.3, -4.1, y, n); arm2.rotation.x = -0.9; boxP(0.8, 0.6, 0.6, 0.4, 1.2, -4.6, k, n);
       for (const ds of [-34, 22]) { const m = nodeAt((w0 + w1) / 2 + ds, -1); part('Cylinder', { diameterBottom: 5, diameterTop: 0.4, height: 1.5, tessellation: 10 }, M('#8d7a5a'), m, 0, 0.75, 0); }
       for (const ds of [-10, 14]) { const m = person('#ff7a1f', '#2b3a55', true); m.parent = root; const p = R.at((w0 + w1) / 2 + ds, -0.6); m.position.set(p.x, 0, p.z); m.rotation.y = p.psi + ds; } }
@@ -207,22 +205,35 @@ const TRIPW = (() => {
   }
 
   // ---- buildings and trees ----
+  const TOWN = ['lillypilly', 'jacaranda', 'bottlebrush', 'gum'], BUSH = ['gum', 'gumTall', 'ironbark', 'gum', 'ironbark'], any = a => a[Math.floor(rnd() * a.length)];
   function scenery() {
-    const row = (s0, s1, side, every, off, fn) => { for (let s = s0 + rnd() * 6; s < s1; s += every * (0.9 + rnd() * 0.35)) { const e = side < 0 ? R.edgeL(s) - off : R.edgeR(s) + off, p = R.at(s, e); if (clear(p.x, p.z, off - 7)) fn(p.x, p.z, p.psi - side * -Math.PI / 2, s); } };
+    const face = (p, side) => p.psi + side * Math.PI / 2;    // fronts look back at the road from either side
+    const lots = [], free = (x, z, r) => lots.every(l => Math.abs(l[0] - x) > l[2] + r || Math.abs(l[1] - z) > l[2] + r || Math.hypot(l[0] - x, l[1] - z) > l[2] + r);
+    const spot = (s, side, off) => R.at(s, side < 0 ? R.edgeL(s) - off : R.edgeR(s) + off);
     for (const side of [-1, 1]) {
-      row(20, 560, side, 22, 15, (x, z, y) => g.house(x, z, y)); row(735, M_.tee - 120, side, 22, 15, (x, z, y) => g.house(x, z, y));
-      row(M_.town2, M_.lights2 - 25, side, 22, 15, (x, z, y) => g.house(x, z, y)); row(M_.leftturn + 45, R.len, side, 22, 15, (x, z, y) => g.house(x, z, y));
-      row(575, 675, side, 14, 11, (x, z, y) => g.shop(x, z, y)); row(M_.forty2 - 20, M_.forty3 + 20, side, 14, 11, (x, z, y) => g.shop(x, z, y));
-      for (const [a, b] of [[15, M_.tee - 40], [M_.town2, R.len]]) for (let s = a + (side > 0 ? 18 : 0); s < b; s += 38) { if (R.inJunction(s)) continue; const p = R.at(s, side < 0 ? R.edgeL(s) - 1.1 : R.edgeR(s) + 1.1); if (side > 0) g.streetLight(p.x, p.z, p.psi + Math.PI / 2); else { const q = R.at(s + 9, R.edgeL(s + 9) - 1.4); if (!R.inJunction(s + 9) && s % 3 < 2) g.tree(q.x, q.z, 0.7 + rnd() * 0.3); } }
+      for (const [a, b] of [[16, 560], [745, M_.tee - 90], [M_.town2 + 5, M_.lights2 - 40], [M_.leftturn + 60, R.len - 4]]) for (let s = a; s < b; s += 18.4) {
+        const off = 18.5 + rnd() * 2, p = spot(s, side, off); if (R.inJunction(s) || !clear(p.x, p.z, 5.5) || !free(p.x, p.z, 8.4)) continue;
+        const open = Math.abs(R.edgeL(s) + L) < 0.1 && [-10, 10].every(d => { const q = spot(s + d, side, 9); return !R.inJunction(s + d) && clear(q.x, q.z, 0); });
+        g.house(p.x, p.z, face(p, side), open ? { toKerb: off, lot: 18.2 } : {}); lots.push([p.x, p.z, 8.4]);
+      }
+      for (const [a, b] of [[572, 676], [M_.forty2 - 10, M_.forty3 + 40]]) for (let s = a; s < b; s += 8.1) { const p = spot(s, side, 11.6); if (R.inJunction(s) || !clear(p.x, p.z, 2) || !free(p.x, p.z, 4)) continue; g.shop(p.x, p.z, face(p, side), { type: Math.floor(s / 8.1) }); lots.push([p.x, p.z, 4]); }
+      for (const [a, b] of [[18, M_.tee - 30], [M_.town2, R.len]]) for (let s = a; s < b; s += side > 0 ? 38 : 26) {
+        if (R.inJunction(s)) continue; const p = spot(s, side, 1.0); if (side > 0) g.streetLight(p.x, p.z, face(p, side)); else if (rnd() > 0.35 && Math.abs(R.edgeL(s) + L) < 0.1 && ![M_.zebra, M_.kids].some(m => s > m - 45 && s < m + 6)) g.tree(p.x, p.z, 0.42 + rnd() * 0.16, any(['bottlebrush', 'jacaranda']));
+      }
     }
-    for (let s = M_.tee + 60; s < M_.town2 - 50; s += 55) { const p = R.at(s, R.edgeR(s) + 9); if (clear(p.x, p.z, 3)) g.powerPole(p.x, p.z, p.psi); }
+    // power line on the right of the highway, in runs between junctions
+    let run = []; const flush = () => { if (run.length > 1) g.powerLine(run); run = []; };
+    for (let s = M_.tee + 60; s < M_.town2 - 50; s += 52) { const p = spot(s, 1, 9); if (clear(p.x, p.z, 2)) run.push([p.x, p.z]); else flush(); } flush();
     // trees thicken away from the road; paddocks stay fairly open
     for (let s = 0; s < R.len; s += 7) for (const side of [-1, 1]) {
-      const town = !R.rural(s), n = town ? 1 : rnd() < 0.5 ? 1 : 2;
-      for (let i = 0; i < n; i++) { const d = (town ? 27 : 9) + Math.pow(rnd(), 1.6) * 95, p = R.at(s + rnd() * 7, side < 0 ? R.edgeL(s) - d : R.edgeR(s) + d); if (clear(p.x, p.z, town ? 8 : 4)) g.tree(p.x, p.z, 0.8 + rnd() * 0.9); }
-      if (!town && rnd() < 0.3) { const p = R.at(s, side < 0 ? R.edgeL(s) - 5 - rnd() * 14 : R.edgeR(s) + 5 + rnd() * 14); if (clear(p.x, p.z, 1)) g.bush(p.x, p.z, 0.6 + rnd() * 0.7); }
+      const town = !R.rural(s), n = town ? 1 : rnd() < 0.6 ? 1 : 2;
+      for (let i = 0; i < n; i++) { const p = spot(s + rnd() * 7, side, (town ? 32 : 9) + Math.pow(rnd(), 1.6) * 100); if (clear(p.x, p.z, town ? 10 : 4) && free(p.x, p.z, 3.5)) g.tree(p.x, p.z, 0.8 + rnd() * 0.75, any(town ? TOWN.concat(BUSH) : BUSH)); }
+      if (!town && rnd() < 0.35) { const p = spot(s, side, 5 + rnd() * 16); if (clear(p.x, p.z, 1)) g.bush(p.x, p.z, 0.6 + rnd() * 0.8); }
     }
-    for (const s of [2300, 3300, 4500, 5600, 6900]) { const p = R.at(s, 70 + rnd() * 30); if (clear(p.x, p.z, 14)) g.house(p.x, p.z, p.psi + Math.PI / 2); }
+    for (const s of [2300, 3300, 4500, 5600, 6900]) { const p = R.at(s, 60 + rnd() * 30); if (clear(p.x, p.z, 14) && free(p.x, p.z, 9)) g.house(p.x, p.z, p.psi + Math.PI / 2); }
+    { const p = spot(M_.bus - 12, -1, 3.6); g.busStop(p.x, p.z, face(p, -1)); }
+    // grass blades beside the road
+    for (const [a, b] of pieces(0, R.len, 60)) { const fr = frames(a, b, 12), sideL = fr.map(p => { const q = spot(p.s, -1, R.rural(p.s) ? 2.4 : 0.35); return [q.x, q.z]; }), sideR = fr.map(p => { const q = spot(p.s, 1, R.rural(p.s) ? 2.4 : 0.35); return [q.x, q.z]; }), w = R.rural((a + b) / 2) ? 12 : 1.9; g.grassStrip(sideL, w, 0); g.grassStrip(sideR, 0, w); }
   }
 
   // ---- road users ----
@@ -238,7 +249,7 @@ const TRIPW = (() => {
     n.arms = [-1, 1].map(s => { const h = new B.TransformNode('sh', scene); h.parent = up; h.position.set(s * 0.24, 1.38, 0); cyl(0.09, 0.58, 0, -0.28, 0, M(shirt), h); return h; });
     n.walk = 0; return n;
   }
-  function paddle(n, x) { const h = new B.TransformNode('paddle', scene); h.parent = n; h.position.set(x, 0, -0.2); cyl(0.035, 1.5, 0, 1.3, 0, M('#e8e8e8'), h); const face = id => { const p = B.MeshBuilder.CreatePlane('bat', { width: 0.6, height: 0.6 }, scene); const m = new B.StandardMaterial('batM', scene); m.emissiveTexture = signMat(id); m.diffuseTexture = signMat(id); m.useAlphaFromDiffuseTexture = true; m.emissiveColor = new C3(0.25, 0.25, 0.25); m.disableLighting = false; m.backFaceCulling = false; p.material = m; p.parent = h; p.position.set(0, 2.15, -0.03); return p; }; n.bat = { stop: face('stopbat'), slow: face('slowbat') }; }
+  function paddle(n, x) { const h = new B.TransformNode('paddle', scene); h.parent = n; h.position.set(x, 0, -0.2); cyl(0.035, 1.5, 0, 1.3, 0, M('#e8e8e8'), h); const face = id => { const p = B.MeshBuilder.CreatePlane('bat', { width: 0.6, height: 0.6 }, scene); const m = T.sheet('batM', signMat(id)); m.backFaceCulling = false; p.material = m; p.parent = h; p.position.set(0, 2.15, -0.03); return p; }; n.bat = { stop: face('stopbat'), slow: face('slowbat') }; }
   function lights(n, hw, zf, zb, y = 0.75) {
     const amber = lamp('#ff9a1a'), red = lamp('#ff2a2a'), mkL = (x, z, mat, w = 0.16) => { const b = boxP(w, 0.12, 0.05, x, y, z, mat, n); b.setEnabled(false); return b; };
     n.ind = [[mkL(-hw + 0.12, zf - 0.03, amber), mkL(-hw + 0.12, zb + 0.03, amber)], [mkL(hw - 0.12, zf - 0.03, amber), mkL(hw - 0.12, zb + 0.03, amber)]]; n.brk = [mkL(-hw + 0.32, zb + 0.04, red, 0.24), mkL(hw - 0.32, zb + 0.04, red, 0.24)];
@@ -247,7 +258,7 @@ const TRIPW = (() => {
   const glass = () => M('#1b2732', { spec: 0.9, power: 120 });
   const MAKE = {
     car(i) { const n = CARS.model(COL[i % COL.length]); lights(n, 0.86, -2.2, 2.2); const rv = boxP(0.12, 0.1, 0.05, 0.38, 0.6, 2.24, lamp('#ffffff'), n), r2 = boxP(0.12, 0.1, 0.05, -0.38, 0.6, 2.24, rv.material, n); n.rev = [rv, r2]; n.rev.forEach(b => b.setEnabled(false)); return n; },
-    bus() { const n = new B.TransformNode('bus', scene), c = M('#2f7fc1', { spec: 0.4 }), w = M('#f2f4f5', { spec: 0.4 }); boxP(2.5, 0.75, 12, 0, 0.8, 0, c, n); boxP(2.5, 1.75, 12, 0, 2.05, 0, w, n); for (const s of [-1, 1]) boxP(0.04, 0.95, 10.6, s * 1.25, 1.9, 0.3, glass(), n); boxP(2.3, 1.3, 0.05, 0, 1.85, -6.01, glass(), n); boxP(2.1, 0.8, 0.05, 0, 2.2, 6.01, glass(), n); const p = B.MeshBuilder.CreatePlane('gwb', { width: 1.1, height: 0.55, sideOrientation: B.Mesh.DOUBLESIDE }, scene); const m = new B.StandardMaterial('gwbM', scene); m.diffuseTexture = signMat('buses'); m.emissiveTexture = signMat('buses'); m.emissiveColor = new C3(0.3, 0.3, 0.3); p.material = m; p.parent = n; p.position.set(0.55, 1.4, 6.04); p.rotation.y = Math.PI; wheels(n, [-1.1, 1.1], [-3.8, 3.4]); lights(n, 1.25, -6, 6, 1); return n; },
+    bus() { const n = new B.TransformNode('bus', scene), c = M('#2f7fc1', { spec: 0.4 }), w = M('#f2f4f5', { spec: 0.4 }); boxP(2.5, 0.75, 12, 0, 0.8, 0, c, n); boxP(2.5, 1.75, 12, 0, 2.05, 0, w, n); for (const s of [-1, 1]) boxP(0.04, 0.95, 10.6, s * 1.25, 1.9, 0.3, glass(), n); boxP(2.3, 1.3, 0.05, 0, 1.85, -6.01, glass(), n); boxP(2.1, 0.8, 0.05, 0, 2.2, 6.01, glass(), n); const p = B.MeshBuilder.CreatePlane('gwb', { width: 1.1, height: 0.55, sideOrientation: B.Mesh.DOUBLESIDE }, scene); p.material = T.sheet('gwbM', signMat('buses')); p.parent = n; p.position.set(0.55, 1.4, 6.04); p.rotation.y = Math.PI; wheels(n, [-1.1, 1.1], [-3.8, 3.4]); lights(n, 1.25, -6, 6, 1); return n; },
     truck(i) { const n = new B.TransformNode('truck', scene), c = M(i ? '#e8e3d6' : '#7a2f2a', { spec: 0.4 }); boxP(2.4, 2.2, 2.3, 0, 1.75, -6.6, c, n); boxP(2.2, 0.85, 0.05, 0, 2.3, -7.77, glass(), n); boxP(2.5, 2.7, 12.4, 0, 2.35, 1.7, M(i ? '#9aa3a8' : '#dfe3e6', { spec: 0.3 }), n); boxP(2.2, 0.35, 15, 0, 0.85, 0.3, M('#22252a'), n); wheels(n, [-1.05, 1.05], [-6.4, -4.2, 4.6, 5.8, 7]); lights(n, 1.25, -7.8, 7.95, 1.05); return n; },
     caravan() { const n = new B.TransformNode('van', scene), car = CARS.model('#c9ccd0'); car.parent = n; car.position.z = -3.2; const w = M('#f1efe8', { spec: 0.3 }); boxP(2.2, 1.95, 4.6, 0, 1.55, 2.9, w, n); boxP(2.24, 0.3, 4.62, 0, 1.2, 2.9, M('#3f7f86'), n); boxP(1.3, 0.6, 0.05, 0, 1.95, 5.22, glass(), n); boxP(0.1, 0.1, 1.6, 0, 0.5, -0.2, M('#22252a'), n); wheels(n, [-0.95, 0.95], [2.6, 3.4], 0.33); lights(n, 1.1, -5.4, 5.24, 0.75); return n; },
     bike() { const n = new B.TransformNode('bike', scene), k = M('#1a1c1f'); n.wheels = []; for (const z of [-0.52, 0.52]) { const w = new B.TransformNode('bw', scene); w.parent = n; w.position.set(0, 0.34, z); const t = part('Torus', { diameter: 0.64, thickness: 0.045, tessellation: 24 }, k, w, 0, 0, 0); t.rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) { const s = boxP(0.008, 0.62, 0.012, 0, 0, 0, M('#b9bec4'), w); s.rotation.x = i * Math.PI / 4; } n.wheels.push(w); } n.wr = 0.34;
@@ -267,7 +278,6 @@ const TRIPW = (() => {
     const k = kind + i; if (pool[k]) return pool[k];
     const n = pool[k] = MAKE[kind](i); n.parent = root; n.setEnabled(false);
     for (const m of n.getChildMeshes()) { if (!['train', 'ball'].includes(kind) && m.getClassName() === 'Mesh') castShadow(m); m.isPickable = false; }
-    if (built) mirrorLists();
     return n;
   }
   function pose(a, dt) {
@@ -289,12 +299,11 @@ const TRIPW = (() => {
   const knock = i => { const c = cones[i].n; c.rotation.z = 1.4; c.position.y = 0.12; };
   function reset() { for (const c of cones) { c.n.rotation.z = 0; c.n.position.y = 0; } for (const n of ['lights1', 'lights2']) { signal(n, 'main', 'green'); signal(n, 'cross', 'red'); } crossing(false, 1, 0); for (const k in pool) { blink(pool[k], 0, 0); revLight(pool[k], false); } }
 
-  function mirrorLists() { const list = scene.meshes.filter(m => m.name !== 'mirror'); CARS.mirrors.forEach(m => { m.rt.renderList = list; }); }
   function build() {
     if (built) return; const t0 = performance.now();
     g = KIT.group('roadtrip'); roads(); props(); scenery(); g.finish();
     for (const k in statics) { const s = statics[k], m = B.Mesh.MergeMeshes(s.list, true, true); m.name = 'trip_' + s.key; m.material = s.mat; m.parent = root; m.receiveShadows = true; m.isPickable = false; m.freezeWorldMatrix(); }
-    built = true; mirrorLists(); console.log(`Road trip world built in ${Math.round(performance.now() - t0)} ms, ${scene.meshes.length} meshes`);
+    built = true; console.log(`Road trip world built in ${Math.round(performance.now() - t0)} ms, ${scene.meshes.length} meshes`);
   }
   function show(on) { if (on) build(); root.setEnabled(on); if (g) g.setEnabled(on); }
   return { show, node, pose, signal, blink, paddle: paddleTo, beacon, crossing, revLight, cones() { }, conesAt: () => cones, knock, reset, get built() { return built; } };

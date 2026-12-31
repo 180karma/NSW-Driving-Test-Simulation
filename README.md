@@ -6,7 +6,7 @@ The route is short. You move off from the kerb, stop at a stop sign and turn lef
 
 ## Run it
 
-Open `index.html` in a desktop browser. Babylon.js loads from jsDelivr, so you need a connection. A keyboard is required.
+Open `index.html` in a desktop browser. Babylon.js loads from jsDelivr, so you need a connection. You need a keyboard for the pedals and steering, and a mouse is recommended for looking and signalling.
 
 If your browser blocks local files, serve the folder:
 
@@ -30,6 +30,13 @@ python3 -m http.server
 | Enter | Close a hint card |
 | R | Restart |
 | V | Examiner voice on/off |
+
+**With the mouse:**
+
+- **Look:** click the rear-view or right mirror where you see it, or the labelled areas at the edges of the screen for the left mirror and the shoulder checks. One click is a one-second glance, which counts as a check. Hold the button to keep looking.
+- **Indicate:** use the lever on the steering column. Press the button above the lever and swipe down over it for right. Swipe up from below for off, and up again for left. Each swipe moves the lever one position, and the lever stays where you leave it, so remember to cancel.
+
+In practice mode the areas to check, and the way to move the lever, are highlighted in amber.
 
 ## Modes
 
@@ -99,13 +106,16 @@ Signal checks: indicating for 5 s before moving off, 3 s before the left turn an
 | `js/traffic.js` | Traffic cars and their give-way behaviour |
 | `js/rules.js` | Route phases, zones and zone marks, fail items, signal and observation checks, practice hints |
 | `js/hud.js` | HUD, examiner voice, hint card and bar, results card with the zone table |
-| `js/main.js` | Input, audio, game loop, driver's view, post-processing |
+| `js/mouse.js` | Mouse input: clickable look areas, the 3D indicator lever and its swipe control |
+| `js/main.js` | Keyboard input, audio, game loop, driver's view, post-processing |
 
 The scripts are classic scripts that share one global scope, loaded in the order shown in `index.html`.
 
 The car physics is a custom model rather than Rapier. A bicycle model with a tyre grip limit covers what a driving test needs, which is road-speed handling. It also avoids loading WebAssembly. Rapier can come in later for collisions with kerbs and other cars.
 
 ## Tests
+
+`npm test` runs two files: `tests/run.js` (below) and `tests/mouse.js`, which sends real mouse events to the look areas and the lever.
 
 `tests/run.js` runs the whole suite in headless Chrome in about 10 seconds. It stops rendering and steps the simulation directly. A scripted driver in `tests/driver.js` drives the route in many different ways, and the runner checks the examiner's marks for each one.
 

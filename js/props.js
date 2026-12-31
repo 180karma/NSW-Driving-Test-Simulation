@@ -388,8 +388,8 @@ const PROPS = (() => {
   scene.onBeforeRenderObservable.add(() => { const c = scene.activeCamera; if (!c) return; const p = c.globalPosition; KIT.update(p.x, p.z); updateGrass(p.x, p.z, KIT.groups, KIT.changed()); });
 
   // ---------- the land: one big sheet of grass that follows the viewer, and hills on the horizon ----------
-  const land = B.MeshBuilder.CreateGround('land', { width: 3000, height: 3000 }, scene);
-  { const p = land.getVerticesData('position'), uv = []; for (let i = 0; i < p.length; i += 3) uv.push(p[i] / 5, -p[i + 2] / 5); land.setVerticesData('uv', uv); land.material = T.grass; land.receiveShadows = true; land.isPickable = false; land.alwaysSelectAsActiveMesh = true; }
+  const land = B.MeshBuilder.CreateGround('land', { width: 3000, height: 3000, subdivisions: 60 }, scene);
+  { const p = land.getVerticesData('position'), uv = []; for (let i = 0; i < p.length; i += 3) uv.push(p[i] / 5, -p[i + 2] / 5); land.setVerticesData('uv', uv); land.material = T.variant(T.grass, 'landM', { z: 1 }); land.receiveShadows = true; land.isPickable = false; land.alwaysSelectAsActiveMesh = true; }
   const hills = (() => {
     const pos = [], col = [], idx = [], N = 180, ringsH = [[900, 0, 0], [1000, 0.35, 0.6], [1120, 0.75, 1], [1300, 1, 1.3]];
     for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, n = T.fbm(i / N * 14, 3, 14, 4, 91), far = T.fbm(i / N * 7, 9, 7, 3, 95); for (const [r, h] of ringsH) { pos.push(Math.cos(a) * r, h * (n * 95 + far * 60 - 28) - 2, Math.sin(a) * r); const v = 0.7 + 0.6 * T.hash(i, r, 3); col.push(0.055 * v, 0.095 * v, 0.045 * v, 1); } if (i < N) for (let j = 0; j < 3; j++) { const k = i * 4 + j; idx.push(k, k + 5, k + 4, k, k + 1, k + 5); } }

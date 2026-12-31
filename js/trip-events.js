@@ -113,7 +113,7 @@ const TRIP = (() => {
       // the bus goes after 5 s of signalling, once the car behind has left it room or has gone past
       const room = rear - T.sf;
       if (!e.out && sig > 5 && (e.passed ? T.s > a.s + 25 : P.vx < 0.4 || room > 14 && P.vx < 9 || room > 30)) e.out = S.t;
-      e.hold = e.ind && !e.passed && !e.out ? rear - 9 : null;
+      e.hold = e.ind && !e.passed && (!e.out || a.s < M.bus + 24) ? rear - 9 : null;
       if (e.out && a.vis) {
         const g = T.s > a.s ? blocked(a, 40) : Infinity; accel(a, g < 40 ? Math.max(0, (g - 4) * 0.5) : a.s < M.bus + 25 ? 5 : 12.2, dt, 1.5, 5);
         a.s += a.v * dt; const k = clamp((a.s - M.bus) / 22, 0, 1), sm = k * k * (3 - 2 * k), l = -3.15 * (1 - sm);
@@ -251,12 +251,12 @@ const TRIP = (() => {
       if (on && d < 60 && d > -3 && Math.abs(T.l) > 1.5) { e.sw = (e.sw || 0) + dt; if (e.sw > 0.25) lose('R', 'Swerved around the kangaroo instead of braking in a straight line.'); }
     } },
 
-    ot: { from: M.ot0 - 220, to: M.truck + 20, init(e) { e.a = mk('caravan', 0, { v: 19.2, lead: true }); put(e.a, M.ot0 + 20, 0); e.lane = 0; e.right = 0; }, step(e, dt) {
+    ot: { from: M.ot0 - 220, to: M.truck + 20, init(e) { e.a = mk('caravan', 0, { v: 16, lead: true }); put(e.a, Math.max(M.ot0 - 40, T.s + 190), 0); if (T.s > M.ot0 - 40) hide(e.a); e.lane = 0; e.right = 0; }, step(e, dt) {
       const a = e.a, inZone = T.s > M.ot0 && T.s < M.ot1 - 90, two = T.s > M.ot0 - 60 && T.s < M.ot1;
-      if (!e.go && T.s > M.ot0 - 130) { e.go = true; put(a, Math.max(M.ot0 + 5, T.s + 75), 0); }
+      if (!e.go && T.s > M.ot0 - 210) e.go = true;
       if (e.go && a.vis) {
         const inRest = a.s > M.rest - 75; const ahead = T.s > a.s && Math.abs(T.l - a.l) < 2 ? T.s - HL - a.s - a.hl : Infinity;
-        accel(a, inRest ? Math.max(0, (M.rest + 8 - a.s) * 0.28) : ahead < 45 ? Math.min(19.2, Math.max(0, ahead * 0.6)) : 19.2, dt, 1.5, 4);
+        accel(a, a.s > M.rest - 48 ? Math.max(0, (M.rest + 8 - a.s) * 0.36) : ahead < 45 ? Math.min(19.2, Math.max(0, ahead * 0.6)) : a.s < M.ot0 + 60 ? 16 : 19.2, dt, 1.5, 4);
         const k = clamp((a.s - (M.rest - 55)) / 30, 0, 1); put(a, a.s + a.v * dt, R.lane(a.s) - 4.6 * k * k * (3 - 2 * k)); a.lead = k < 0.5;
         TRIPW.blink(a.g, inRest && k < 1 ? -1 : 0, S.t);
       } else if (!e.go) a.v = 0;
@@ -264,41 +264,41 @@ const TRIP = (() => {
       if (inZone) {
         const inRight = T.l > -1.75, beside = a.vis && a.s - T.s < 70 && a.s - T.s > -38;
         if (inRight && !beside) { e.right += dt; if (e.right > 7) lose('P', 'Stayed in the right lane when not overtaking (keep left).'); } else e.right = 0;
-        if (e.lane === 0 && T.s > M.ot0 + 25) e.lane = inRight ? 1 : -1;
-        if (e.lane === -1 && T.l > -1.4) { e.lane = 1; e.moved = true; chk('signal', 'Indicated right before moving out to overtake', indFor(1, 1.5), 'indicate right (E) before changing lanes'); chk('obs', 'Mirror and blind spot before moving out to overtake', looked(['5'], 6) && looked(['3', '4'], 8), 'check a mirror (3 or 4) and your right shoulder (5)'); }
+        if (e.lane === 0 && T.s > M.ot0 + 25 && !inRight) e.lane = -1;
+        if (e.lane !== 1 && T.s > M.ot0 + 25 && T.l > -1.4) { e.lane = 1; e.moved = true; chk('signal', 'Indicated right before moving out to overtake', indFor(1, 1.5), 'indicate right (E) before changing lanes'); chk('obs', 'Mirror and blind spot before moving out to overtake', looked(['5'], 6) && looked(['3', '4'], 8), 'check a mirror (3 or 4) and your right shoulder (5)'); }
         if (e.lane === 1 && T.l < -2.1) { e.lane = -1; if (e.moved) { chk('signal', 'Indicated left before moving back in', indFor(-1, 1), 'indicate left (Q) before moving back'); chk('obs', 'Mirror and blind spot before moving back in', looked(['1'], 6) && looked(['2', '3'], 8), 'check a mirror (2 or 3) and your left shoulder (1)'); const gap = T.s - HL - a.s - a.hl; if (gap < 14 && gap > -10) lose('D', 'Cut back in too close to the caravan.'); } }
         if (a.vis && a.s > T.s - 10 && a.s - T.s < 60) hazard();
       }
     } },
 
-    truck: { from: M.truck - 60, to: M.truckoff + 130, init(e) { e.a = mk('truck', 0, { v: 20.5, lead: true }); put(e.a, M.truck + 150, 0); e.j = R.junction('truckoff'); }, step(e, dt) {
-      const a = e.a; if (!e.go) { if (T.s > M.truck - 50) { e.go = true; put(a, Math.max(M.truck + 120, T.s + 130), 0); } return; }
-      if (!a.vis) return;
+    truck: { from: M.truck - 60, to: M.truckoff + 130, init(e) { e.a = mk('truck', 0, { v: 9, lead: true }); put(e.a, Math.max(M.truck + 150, T.s + 150), 0); e.j = R.junction('truckoff'); }, step(e, dt) {
+      const a = e.a;       if (!a.vis) return;
       const near = a.s - T.s < 90 && a.s > T.s; if (near) hazard();
-      const stT = e.j.s - 15; accel(a, a.s > stT - 90 ? 6.5 : a.s > e.j.s - 480 && !e.settled && !near ? 16.5 : 20.5, dt, 1, 1.9);
+      const stT = e.j.s - 15; accel(a, a.s > stT - 90 ? 6.5 : a.s > e.j.s - 480 && !e.settled && !near ? 16.5 : 20.5, dt, 0.5, 1.9);
       a.s += a.v * dt; if (a.s > stT) { if (!a.turning) { a.turning = true; a.turnS = a.s; a.lead = false; } if (turnOff(a, e.j, 13)) hide(a); } else put(a, a.s, 0);
       TRIPW.blink(a.g, a.s > stT - 110 ? -1 : 0, S.t);
     } },
 
     works: { from: M.rwstop - 260, to: M.rwend + 160, init(e) {
       e.line = M.rwstop; e.c = mk('control', 0); put(e.c, M.rwstop + 1.5, 1.7); e.c.psi += Math.PI; TRIPW.paddle(e.c.g, true); e.stop = true;
-      e.x = [0, 1].map(i => { const a = mk(i ? 'car' : 'truck', i ? 7 : 1); put(a, M.rwend + 60 + i * 34, OPP, true); return a; }); TRIPW.cones(true); e.hit = {};
+      e.x = [0, 1].map(i => { const a = mk(i ? 'car' : 'truck', i ? 7 : 1); put(a, M.rwstop + 128 + i * 26, OPP, true); return a; }); TRIPW.cones(true); e.hit = {};
     }, step(e, dt) {
-      if (!e.go && T.sf > e.line - 75) e.go = S.t;
+      if (!e.go && T.sf > e.line - 110) e.go = S.t;
       if (e.go) for (const a of e.x) { if (!a.vis) continue; accel(a, kind(a, 10.5), dt, 1.6, 5); put(a, a.s - a.v * dt, OPP, true); if (a.s < M.rwstop - 260) hide(a); }
       const clear = e.x.every(a => a.s < M.rwstop - 8 || !a.vis);
       if (e.stop && e.go && clear && (e.stopT > 2 || S.t - e.go > 30)) { e.stop = false; TRIPW.paddle(e.c.g, false); const p = R.at(M.rwstop + 1.5, -3.2); e.c.x = p.x; e.c.z = p.z; }
       if (e.stop && T.sf > e.line - 90 && T.sf < e.line) hazard();
-      e.hold = e.stop && T.sf < e.line + 0.5 ? e.line - 2 : null; e.vmax = T.s > R.RW[0] - 30 && T.s < M.rwend ? 10.4 : null;
-      if (lineWatch(e, e.line) && e.stop) { lose('D', 'Drove past a Stop sign held by a traffic controller.'); lose('R', 'Did not stop for the traffic controller.'); flunk('Disobeyed a traffic controller', 11, true); }
-      else if (e.crossed) stopMark(e);
+      e.hold = e.stop && T.sf < e.line + 0.5 ? e.line - 1 : null; e.vmax = T.s > R.RW[0] - 30 && T.s < M.rwend ? 10.4 : null;
+      const over = lineWatch(e, e.line);
+      if (over && e.stop) { lose('D', 'Drove past a Stop sign held by a traffic controller.'); lose('R', 'Did not stop for the traffic controller.'); flunk('Disobeyed a traffic controller', 11, true); }
+      else if (over) stopMark(e);
       if (T.s > M.rwstop && T.s < M.rwend + 5) for (const c of TRIPW.conesAt()) {
         if (e.hit[c.i]) continue; const f = R.fwd(P.psi), r = R.rgt(P.psi), dx = c.x - P.x, dz = c.z - P.z;
         if (Math.abs(dx * f[0] + dz * f[1]) < HL + 0.12 && Math.abs(dx * r[0] + dz * r[1]) < HWD + 0.12) { e.hit[c.i] = 1; TRIPW.knock(c.i); lose('C', 'Hit a roadwork cone.'); flunk('Hit a roadwork cone', 3, false); }
       }
     } },
 
-    rail: { from: M.rail - 330, to: M.rail + 100, init(e) { e.line = M.rail - 7.5; e.boom = 1; e.tr = mk('train', 0, { vis: false }); e.d = 330; }, step(e, dt) {
+    rail: { from: M.rail - 330, to: M.rail + 100, init(e) { e.line = M.rail - 7.5; e.boom = 1; e.tr = mk('train', 0, { vis: false }); e.d = 210; }, step(e, dt) {
       const d = e.line - T.sf;
       if (!e.t && d < Math.max(60, stopDist() + 14) && d > 0) e.t = S.t;
       const p = e.t ? S.t - e.t : 0; e.flash = !!e.t && !e.up;
@@ -317,14 +317,14 @@ const TRIP = (() => {
       if (T.s > M.rail - 5 && T.s < M.rail + 5 && Math.abs(P.vx) < 0.15) { e.onT = (e.onT || 0) + dt; if (e.onT > 1.5) lose('D', 'Stopped on the level crossing.'); }
     } },
 
-    bridge: { from: M.bridge0 - 210, to: M.bridge1 + 160, init(e) { e.line = M.bridge0 - 17; e.a = mk('car', 2); put(e.a, M.bridge1 + 150, OPP, true); }, step(e, dt) {
-      const a = e.a, onB = s => s > M.bridge0 - 14 && s < M.bridge1 + 14;
+    bridge: { from: M.bridge0 - 210, to: M.bridge1 + 160, init(e) { e.line = M.bridge0 - 34; e.a = mk('car', 2); put(e.a, M.bridge1 + 100, OPP, true); }, step(e, dt) {
+      const a = e.a;
       if (!e.go && T.sf > e.line - 62) { e.go = true; }
-      if (e.go && a.vis) { accel(a, kind(a, a.s > M.bridge1 + 40 ? 13 : 9.5), dt, 1.5, 5); const s = a.s - a.v * dt; const w = s > M.bridge0 - 32 && s < M.bridge1 + 32 ? clamp(Math.min(s - (M.bridge0 - 32), M.bridge1 + 32 - s) / 18, 0, 1) : 0; put(a, s, OPP - L * w, true); if (s < M.bridge0 - 180) hide(a); }
-      const coming = e.go && a.vis && a.s > M.bridge0 - 24; const gap = coming ? tta(a.s - M.bridge1 - 14, a.v) : Infinity;
+      if (e.go && a.vis) { accel(a, kind(a, a.s > M.bridge1 + 40 ? 13 : 9.5), dt, 1.5, 5); const s = a.s - a.v * dt; const w = clamp(Math.min(s - (M.bridge0 - 29), M.bridge1 + 32 - s) / 16, 0, 1); put(a, s, OPP - L * w, true); if (s < M.bridge0 - 180) hide(a); }
+      const coming = e.go && a.vis && a.s > M.bridge0 - 27; const gap = coming ? Math.max(0, a.s - M.bridge1 - 14) / Math.max(a.v, 1) : Infinity;
       if (coming && T.sf < e.line) hazard();
       e.hold = coming && T.sf < e.line + 0.5 ? e.line : null; e.vmax = T.s > M.bridge0 - 35 && T.s < M.bridge1 + 10 ? 9.5 : null;
-      if (lineWatch(e, e.line)) { if (coming && gap < 8) { lose('D', 'Drove onto the one-lane bridge with a vehicle coming.'); lose('R', 'Did not give way at the one-lane bridge.'); flunk('Failed to give way at the one-lane bridge', 2, true); } else stopMark(e); }
+      if (lineWatch(e, e.line)) { if (coming && gap < 9) { lose('D', 'Drove onto the one-lane bridge with a vehicle coming.'); lose('R', 'Did not give way at the one-lane bridge.'); flunk('Failed to give way at the one-lane bridge', 2, true); } else stopMark(e); }
     } },
 
     ball: { from: M.ball - 220, to: M.ball + 90, init(e) { e.b = mk('ball', 0, { solid: false }); e.a = mk('kid', 3); put(e.b, M.ball, -6.4); put(e.a, M.ball + 0.6, -8.2); e.a.psi -= Math.PI / 2; e.p = [0, 1, 2].map(i => { const a = mk('car', 8 + i); put(a, M.ball + [-62, -9.5, 9][i], -3.05); return a; }); }, step(e, dt) {
@@ -344,7 +344,8 @@ const TRIP = (() => {
       if (e.go && T.sf < conf && gap < 6) hazard();
       e.hold = e.go && gap < 5.2 && T.sf < conf - 1 ? conf - 2.2 : !e.go && T.sf < e.line ? e.line : null; e.vmax = T.sf > e.line && T.s < M.lights2 + 20 ? 5.2 : null;
       if (lineWatch(e, e.line)) { chk('signal', 'Right indicator in good time at the traffic lights', indFor(1, 3), 'indicate right for 3 seconds or more before the turn'); chk('obs', 'Mirror check before the right turn', looked(['3', '4', '5'], 10), 'check the right mirror (4) before the turn'); }
-      if (!e.turned && T.sf >= conf && T.s < M.lights2 + 20) { e.turned = true; giveWay(gap, [2, 4], 'to oncoming traffic when turning right'); }
+      const f = R.fwd(P.psi), nose = R.local(e.j, P.x + f[0] * HL, P.z + f[1] * HL, e.j.psi);     // the nose has crossed the centre line inside the intersection
+      if (!e.turned && nose[1] > 0.2 && nose[0] > -9 && T.s < M.lights2 + 20) { e.turned = true; giveWay(gap, [2, 4], 'to oncoming traffic when turning right'); }
     } },
 
     reverse: { from: M.reverse - 190, to: M.reverse + 90, init(e) {
@@ -501,27 +502,27 @@ const TRIP = (() => {
     if (kmh > lim + 0.5 && T.sinceLim > 1) { z.overT += dt; if (z.overT > 1) lose('S', `Went over the ${lim} km/h limit.`); }
     // the vehicle ahead in our lane: following gap, and whether it is holding us up
     let lead = null, gap = Infinity;
-    for (const a of T.acts) if (a.vis && a.s !== null && !a.back && a.s > T.s && Math.abs(a.l - T.l) < 1.7 && ['car', 'bus', 'truck', 'caravan', 'bike'].includes(a.kind)) { const g = a.s - a.hl - T.sf; if (g < gap) { gap = g; lead = a; } }
+    for (const a of T.acts) if (a.vis && a.s !== null && !a.back && a.s > T.s && Math.min(Math.abs(a.l - T.l), Math.abs(a.l - R.lane(a.s) - T.l + R.lane(T.s))) < 1.7 && !(free && Math.abs(a.l - T.l) > 2.6 && Math.abs(a.l - R.lane(a.s) - T.l + R.lane(T.s)) > 1.7) && ['car', 'bus', 'truck', 'caravan', 'bike'].includes(a.kind)) { const g = a.s - a.hl - T.sf; if (g < gap) { gap = g; lead = a; } }
     T.gap = gap; T.lead = lead;
     if (lead && lead.lead && P.vx > 6 && gap / P.vx < 2.9 && P.vx > lead.v - 2.5 && !(S.ind === 1 && free)) {
       T.gapT += dt; if (T.gapT > 2) lose('D', 'Followed closer than 3 seconds.');
       if (gap / P.vx < 2) { T.tailT += dt; if (T.tailT > 2) flunk('Did not keep a safe following distance', 18, false); } else T.tailT = 0;
     } else T.gapT = T.tailT = 0;
-    if (Zi.slow && T.s > Zi.slow[0] && T.s < Zi.slow[1] && kmh < lim - 20 && P.ax < 0.35 && !busy && !(lead && gap < 70)) { z.slowT += dt; if (z.slowT > 6) lose('S', 'More than 20 km/h under the limit on a clear road.'); } else z.slowT = 0;
+    if (Zi.slow && T.s > Zi.slow[0] && T.s < Zi.slow[1] && kmh < lim - 20 && P.ax < 0.35 && !busy && !(lead && gap < 110)) { z.slowT += dt; if (z.slowT > 6) lose('S', 'More than 20 km/h under the limit on a clear road.'); } else z.slowT = 0;
     // lane position: near the middle of the wanted lane, except while passing or turning
     const tgt = R.lane(T.s), offc = T.l - tgt;
     if (!j && !free && T.s > 75 && P.vx > 2 && Math.abs(offc) > 1.3) { z.laneT += dt; if (z.laneT > 1.5) lose('P', 'Drifted out of position in the lane.'); } else z.laneT = 0;
     // over the centre line
-    const over = T.l + HWD - L - tgt * (tgt > 0 ? 1 : 0), mayCross = !!j || (T.ev.bike && T.ev.bike.on && T.ev.bike.near) || T.s < 75 || (T.s > M.bridge0 - 30 && T.s < M.bridge1 + 30);
+    const over = T.l + HWD - L - tgt * (tgt > 0 ? 1 : 0), mayCross = !!j || (T.ev.bike && T.ev.bike.on && T.ev.bike.near) || T.s < 75 || (T.s > M.bridge0 - 36 && T.s < M.bridge1 + 30);
     if (!mayCross && over > 0.35 && P.vx > 1) { T.crossT += dt; if (T.crossT > 0.6 && R.solid(T.s)) { lose('P', 'Crossed an unbroken centre line.'); flunk('Crossed an unbroken centre line', 1, false); } if (T.crossT > 4) { lose('P', 'Drove on the wrong side of the road.'); flunk('Drove on the wrong side of the road', 4, false); } } else T.crossT = 0;
     if (P.rpm > 4000) lose('C', 'Over-revved the engine (above 4,000 rpm).');
     if (P.ax < -6.2 && P.vx > 1) { z.harshT += dt; const need = evs.some(e => ['roo', 'ball', 'pullout'].includes(e.k) && (e.busy || (e.go && !e.free))); if (z.harshT > 0.3 && !need) lose('C', 'Braked harshly (over 6 m/s²).'); } else z.harshT = 0;
     // directions
-    if (T.s > M.lights1 - 130) say('l1', 'Go straight ahead at the traffic lights.');
-    if (T.s > M.round - 120) say('r1', 'At the roundabout, go straight ahead. That is the second exit.');
-    if (T.s > M.tee - 160) say('t1', 'At the end of the road, turn right onto the highway.');
-    if (T.s > M.lights2 - 150) say('l2', 'At the traffic lights, turn right.');
-    if (T.s > M.leftturn - 105) say('lt', 'Take the next street on the left.');
+    if (T.s > M.lights1 - 130 && T.s < M.lights1) say('l1', 'Go straight ahead at the traffic lights.');
+    if (T.s > M.round - 120 && T.s < M.round) say('r1', 'At the roundabout, go straight ahead. That is the second exit.');
+    if (T.s > M.tee - 160 && T.s < M.tee) say('t1', 'At the end of the road, turn right onto the highway.');
+    if (T.s > M.lights2 - 150 && T.s < M.lights2) say('l2', 'At the traffic lights, turn right.');
+    if (T.s > M.leftturn - 105 && T.s < M.leftturn) say('lt', 'Take the next street on the left.');
   }
 
   // steering help at speed: the wheel angle that follows the road's curve (see js/physics.js)
