@@ -28,7 +28,8 @@ python3 -m http.server
 | Space | Handbrake |
 | 1 to 5 | Left shoulder, left mirror, rear-view mirror, right mirror, right shoulder (hold) |
 | Enter | Close a hint card |
-| R | Restart |
+| R | Restart (press twice on the Road Trip) |
+| N | Skip to the next zone (Road Trip, practice mode) |
 | V | Examiner voice on/off |
 
 **With the mouse:**
@@ -94,6 +95,26 @@ Signal checks: indicating for 5 s before moving off, 3 s before the left turn an
 - The H mark counts as shown whenever a hazard is present. Whether it should score at all is still open.
 - Mirror checks count if done in the last 10 s, or 6 s before an exit.
 
+## Road Trip
+
+Pick **Road Trip** on the start card for a drive about ten times longer than the standard test: 8.8 km, 25 zones, about 12 minutes. A clean standard drive takes about 1 minute.
+
+The route runs through a town, onto a highway and into a village. In order: moving off, a pedestrian crossing, a bus pulling out, traffic lights, a school zone, a children's crossing, a roundabout, a car pulling out, a Give Way T-intersection, an 80 road, a cyclist, a sharp bend, a stopped police car, a 100 highway at the learner limit of 90, kangaroos, an overtaking lane, a truck, roadworks, a level crossing, a one-lane bridge, a child chasing a ball, a right turn at lights, a main street with a reversing car, a left turn, and pulling over.
+
+It uses the same scoring as the standard test. **Road rules and tips** on the start card lists the NSW rules the drive covers, with a link to the official source for each (checked 31 December 2026).
+
+If you take a wrong turn, the car goes back to before the junction. Three wrong turns are fail item 14.
+
+**Steering help:** at speed on the Road Trip, the car follows the road's curve by itself and you steer around that. Keyboard steering is too coarse for highway bends without it.
+
+**Guessed thresholds on this drive** (to confirm):
+
+- Following closer than 3 s for 2 s loses the D mark; closer than 2 s for 2 s is fail item 18.
+- Give Way T-intersection: 5 s gap needed, under 2.5 s fails. Right turn at lights: 4 s needed, under 2 s fails.
+- A yellow light fails only if there was room to stop comfortably.
+- Passing the cyclist with less than 1.45 m fails item 4. The rule is 1 m at up to 60 km/h and 1.5 m above that.
+- Parking more than 0.5 m from the kerb at the end fails item 17.
+
 ## Code layout
 
 | File | What it does |
@@ -110,6 +131,11 @@ Signal checks: indicating for 5 s before moving off, 3 s before the left turn an
 | `js/rules.js` | Route phases, zones and zone marks, fail items, signal and observation checks, practice hints |
 | `js/hud.js` | HUD, examiner voice, hint card and bar, results card with the zone table |
 | `js/mouse.js` | Mouse input: clickable look areas, the 3D indicator lever and its swipe control |
+| `js/trip-route.js` | Road Trip: route geometry, junctions, speed limits, lane widths |
+| `js/trip-signs.js` | Road Trip: NSW road signs, drawn in code |
+| `js/trip-world.js` | Road Trip: roads, scenery, signals, road users |
+| `js/trip-events.js` | Road Trip: the 25 zones, traffic situations and what the examiner marks |
+| `js/trip-guide.js` | Road Trip: hint cards, driving tips, rules guide with sources |
 | `js/main.js` | Keyboard input, audio, game loop, driver's view, post-processing |
 
 The scripts are classic scripts that share one global scope, loaded in the order shown in `index.html`.

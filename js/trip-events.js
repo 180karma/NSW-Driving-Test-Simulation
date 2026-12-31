@@ -273,8 +273,8 @@ const TRIP = (() => {
 
     truck: { from: M.truck - 60, to: M.truckoff + 130, init(e) { e.a = mk('truck', 0, { v: 9, lead: true }); put(e.a, Math.max(M.truck + 150, T.s + 150), 0); e.j = R.junction('truckoff'); }, step(e, dt) {
       const a = e.a;       if (!a.vis) return;
-      const near = a.s - T.s < 90 && a.s > T.s; if (near) hazard();
-      const stT = e.j.s - 15; accel(a, a.s > stT - 90 ? 6.5 : a.s > e.j.s - 480 && !e.settled && !near ? 16.5 : 20.5, dt, 0.5, 1.9);
+      const near = a.s - T.s < 90 && a.s > T.s; if (near) { hazard(); e.settled = true; }
+      const stT = e.j.s - 15; accel(a, a.s > stT - 90 ? 6.5 : !e.settled ? 12 : 20.5, dt, 0.5, 1.9);
       a.s += a.v * dt; if (a.s > stT) { if (!a.turning) { a.turning = true; a.turnS = a.s; a.lead = false; } if (turnOff(a, e.j, 13)) hide(a); } else put(a, a.s, 0);
       TRIPW.blink(a.g, a.s > stT - 110 ? -1 : 0, S.t);
     } },
@@ -321,7 +321,7 @@ const TRIP = (() => {
       const a = e.a;
       if (!e.go && T.sf > e.line - 62) { e.go = true; }
       if (e.go && a.vis) { accel(a, kind(a, a.s > M.bridge1 + 40 ? 13 : 9.5), dt, 1.5, 5); const s = a.s - a.v * dt; const w = clamp(Math.min(s - (M.bridge0 - 29), M.bridge1 + 32 - s) / 16, 0, 1); put(a, s, OPP - L * w, true); if (s < M.bridge0 - 180) hide(a); }
-      const coming = e.go && a.vis && a.s > M.bridge0 - 27; const gap = coming ? Math.max(0, a.s - M.bridge1 - 14) / Math.max(a.v, 1) : Infinity;
+      const coming = e.go && a.vis && a.s > M.bridge0 - 27; const gap = coming ? Math.max(0, a.s - M.bridge1 - 14) / Math.max(a.v, 9.5) : Infinity;
       if (coming && T.sf < e.line) hazard();
       e.hold = coming && T.sf < e.line + 0.5 ? e.line : null; e.vmax = T.s > M.bridge0 - 35 && T.s < M.bridge1 + 10 ? 9.5 : null;
       if (lineWatch(e, e.line)) { if (coming && gap < 9) { lose('D', 'Drove onto the one-lane bridge with a vehicle coming.'); lose('R', 'Did not give way at the one-lane bridge.'); flunk('Failed to give way at the one-lane bridge', 2, true); } else stopMark(e); }
