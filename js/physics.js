@@ -28,16 +28,21 @@ const PHYS = (() => {
     P.thr += ((gas ? 1 : 0) - P.thr) * Math.min(1, dt * (gas ? 3.5 : 8));
     P.brakeHold = brake ? (P.brakeHold || 0) + dt : 0;
     // Keyboard brake: a tap brakes gently, a hold firmly (about 5.5 m/s²); full pressure with Shift held (emergency stop) or after a 2.5 s hold.
+    // `long` (Road Trip) keeps a long hold firm rather than full, because stopping from 90 km/h takes over 4 s.
     const bh = P.brakeHold || 0;
-    const brkTgt = !brake ? 0 : inp.hard ? 1 : Math.min(1, 0.45 + 0.25 * Math.min(bh, 1.2) / 1.2 + 0.3 * Math.max(0, bh - 2.5) / 1.0);
+    const brkTgt = !brake ? 0 : inp.hard ? 1 : Math.min(1, 0.45 + 0.25 * Math.min(bh, 1.2) / 1.2 + (inp.long ? 0 : 0.3) * Math.max(0, bh - 2.5) / 1.0);
     P.brk += (brkTgt - P.brk) * Math.min(1, dt * (brake ? 6 : 9));
 
     // steering: rate-limited, speed-sensitive lock, self-centring
-    const sp = Math.abs(P.vx), lock = C.maxSteer / (1 + sp / 11);
+    const sp = Math.abs(P.vx), lock0 = C.maxSteer / (1 + sp / 11);
+    // above about 45 km/h the lock shrinks to what gives roughly 4.5 m/s² of cornering, so a key tap at 90 km/h is a nudge, not a swerve
+    const hw = Math.max(0, Math.min(1, (sp - 12.5) / 6)), lock = lock0 + (Math.min(lock0, 4.5 * L / (sp * sp + 1) * 1.35) - lock0) * hw;
+    // Road Trip: with no steering key held at speed, the wheel settles at the road's curve instead of dead ahead
+    const rest = (inp.curve || 0) * hw;
     if (steerOverride !== null && steerOverride !== undefined) P.delta = steerOverride;
     else {
-      const tgt = ((inp.left ? 1 : 0) - (inp.right ? 1 : 0)) * lock;
-      const rate = tgt === 0 ? 1.2 + sp * 0.12 : 1.05;
+      const dir = (inp.left ? 1 : 0) - (inp.right ? 1 : 0), tgt = dir ? dir * lock + rest : rest;
+      const rate = (dir ? 1.05 : 1.2 + sp * 0.12) * (1 + (lock / lock0 * 1.6 - 1) * hw);
       P.delta += Math.max(-rate * dt, Math.min(rate * dt, tgt - P.delta));
     }
 
