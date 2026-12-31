@@ -67,6 +67,7 @@ window.__trip = async function (o = {}) {
     const fx = -Math.sin(P.psi), fz = -Math.cos(P.psi), dx = a.x - P.x, dz = a.z - P.z, ld = Math.hypot(dx, dz), al = Math.atan2(-(fx * dz - fz * dx), fx * dx + fz * dz);
     P.autoDelta = Math.max(-0.56, Math.min(0.56, Math.atan(2 * 2.6 * Math.sin(al) / Math.max(ld, 3)) * (1 + 0.00175 * P.vx * P.vx)));
     K.w = P.vx < vt - 0.25; K.s = vt === 0 ? true : P.vx > vt + (vt < 7 ? 0.35 : 0.7); if (K.s) K.w = false;
+    K.shift = K.w && t.tag === 'ot' && !!ev('ot').pass && (!ev('ot').back || opt.lane === 'right');   // full throttle to overtake
     sim.step(dt); maxKmh = Math.max(maxKmh, P.vx * 3.6);
     if (opt.trace && i % 15 === 0) trace.push([+S().t.toFixed(1), +T().s.toFixed(0), +T().l.toFixed(2), +(P.vx * 3.6).toFixed(0), +vt.toFixed(1), T().hold === Infinity ? '-' : +T().hold.toFixed(0), T().lead ? T().lead.kind + T().gap.toFixed(0) : '']);
     if (i % 300 === 0) await new Promise(r => setTimeout(r, 0));

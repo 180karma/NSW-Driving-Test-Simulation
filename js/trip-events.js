@@ -256,13 +256,13 @@ const TRIP = (() => {
       if (!e.go && T.s > M.ot0 - 210) e.go = true;
       if (e.go && a.vis) {
         const inRest = a.s > M.rest - 75; const ahead = T.s > a.s && Math.abs(T.l - a.l) < 2 ? T.s - HL - a.s - a.hl : Infinity;
-        accel(a, a.s > M.rest - 48 ? Math.max(0, (M.rest + 8 - a.s) * 0.36) : ahead < 45 ? Math.min(19.2, Math.max(0, ahead * 0.6)) : a.s < M.ot0 + 60 ? 16 : 19.2, dt, 1.5, 4);
+        accel(a, a.s > M.rest - 48 ? Math.max(0, (M.rest + 8 - a.s) * 0.36) : ahead < 45 ? Math.min(17, Math.max(0, ahead * 0.6)) : a.s < M.ot0 + 60 ? 16 : 17, dt, 1.5, 4);
         const k = clamp((a.s - (M.rest - 55)) / 30, 0, 1); put(a, a.s + a.v * dt, R.lane(a.s) - 4.6 * k * k * (3 - 2 * k)); a.lead = k < 0.5;
         TRIPW.blink(a.g, inRest && k < 1 ? -1 : 0, S.t);
       } else if (!e.go) a.v = 0;
       e.free = two;
       if (inZone) {
-        const inRight = T.l > -1.75, beside = a.vis && a.s - T.s < 70 && a.s - T.s > -38;
+        const inRight = T.l > -1.75, beside = a.vis && a.s - T.s < (P.vx > a.v + 0.5 || P.ax > 0.35 ? 160 : 70) && a.s - T.s > -38;   // passing it, or catching it up to pass
         if (inRight && !beside) { e.right += dt; if (e.right > 7) lose('P', 'Stayed in the right lane when not overtaking (keep left).'); } else e.right = 0;
         if (e.lane === 0 && T.s > M.ot0 + 25 && !inRight) e.lane = -1;
         if (e.lane !== 1 && T.s > M.ot0 + 25 && T.l > -1.4) { e.lane = 1; e.moved = true; chk('signal', 'Indicated right before moving out to overtake', indFor(1, 1.5), 'indicate right (E) before changing lanes'); chk('obs', 'Mirror and blind spot before moving out to overtake', looked(['5'], 6) && looked(['3', '4'], 8), 'check a mirror (3 or 4) and your right shoulder (5)'); }

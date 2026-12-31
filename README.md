@@ -98,7 +98,7 @@ Signal checks: indicating for 5 s before moving off, 3 s before the left turn an
 
 ## Road Trip
 
-Pick **Road Trip** on the start card for a drive about ten times longer than the standard test: 8.8 km, 25 zones, about 12 minutes. A clean standard drive takes about 1 minute.
+Pick **Road Trip** on the start card for a drive about ten times longer than the standard test: 8.8 km, 25 zones, about 13 minutes. A clean standard drive takes about 1 minute.
 
 The route runs through a town, onto a highway and into a village. In order: moving off, a pedestrian crossing, a bus pulling out, traffic lights, a school zone, a children's crossing, a roundabout, a car pulling out, a Give Way T-intersection, an 80 road, a cyclist, a sharp bend, a stopped police car, a 100 highway at the learner limit of 90, kangaroos, an overtaking lane, a truck, roadworks, a level crossing, a one-lane bridge, a child chasing a ball, a right turn at lights, a main street with a reversing car, a left turn, and pulling over.
 

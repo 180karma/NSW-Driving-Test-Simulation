@@ -73,7 +73,7 @@ const GUIDE = (() => {
     { at: M.roo - 180, signs: ['wroo'], title: 'Kangaroos about', text: 'If an animal comes onto the road, brake firmly in a straight line. Never swerve: it can put you into a tree or oncoming traffic.', src: 'hazard',
       tip: 'Wildlife moves most at dawn and dusk, and near water. Where there is one kangaroo, expect another.',
       steps: [see('3', 'Rear mirror'), { key: 'S', label: 'Brake, and hold your line', done: () => !!ev('roo').go && P.vx < 12 }] },
-    { at: M.ot0 - 80, signs: ['otlane', 'keepleft'], title: 'Overtaking lane', text: 'Keep left unless overtaking. If you pass the caravan, stay under 90 and be back in the left lane before the right lane ends.', src: 'over',
+    { at: M.ot0 - 80, signs: ['otlane', 'keepleft'], title: 'Overtaking lane', text: 'Keep left unless overtaking. If you pass the caravan, hold Shift + W for full power, stay under 90 and be back in the left lane before the right lane ends.', src: 'over',
       tip: 'Move back in only when you can see the whole front of the other vehicle in your rear-view mirror.',
       steps: [see('3', 'Rear mirror'), see('5', 'Right shoulder', 6), { key: 'E', label: 'Indicate right, move out', done: () => !!ev('ot').moved }, { key: '1', label: 'Left shoulder, then back in', done: () => !!ev('ot').moved && ev('ot').lane === -1 }] },
     { at: M.truck - 20, signs: ['rest'], title: 'Following a truck', text: 'Keep at least 3 seconds behind, and 5 at higher speeds. Pick a post: when the truck passes it, count "one thousand and one, one thousand and two, one thousand and three".', src: 'gap',

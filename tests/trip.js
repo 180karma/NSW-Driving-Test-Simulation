@@ -38,7 +38,7 @@ const SC = [
   { name: '100 on a learner licence', o: z('hwy', { over: 9, v0: 88 }), e: want({ fails: ['90 km/h learner limit'], why: ['Went over the 90'], allow: ['Over 40', 'emergency'] }) },
   { name: 'hits the kangaroo', o: z('roo', { ignore: ['roo'], v0: 88 }), e: want({ fails: ['kangaroo'], why: ['kangaroo'], allow: crash }) },
   { name: 'swerves around the kangaroo', o: z('roo', { ignore: ['roo'], swerve: true, v0: 85 }), e: want({ why: ['Swerved'], allow: ['kangaroo', ...crash] }) },
-  { name: 'stays in the right lane', o: z('ot', { lane: 'right' }), e: want({ why: ['keep left'], allow: ['moving back', 'overtake', 'Cut back'] }) },
+  { name: 'stays in the right lane', o: z('ot', { lane: 'right', v0: 85 }), e: want({ why: ['keep left'], allow: ['moving back', 'overtake', 'Cut back'] }) },
   { name: 'overtakes with no checks or signals', o: z('ot', { noLook: ['ot'], noInd: ['ot'] }), e: want({ errors: ['Indicated right before moving out to overtake', 'Mirror and blind spot before moving out to overtake'], allow: ['moving back', 'Frequently'] }) },
   { name: 'tailgates the truck', o: z('truck', { tail: 1.2, v0: 80 }), e: want({ why: ['closer than 3 seconds'], allow: ['following distance'] }) },
   { name: 'ignores the traffic controller', o: z('works', { ignore: ['works'] }), e: want({ fails: ['traffic controller'], allow: ['controller', 'cone', ...crash] }) },
