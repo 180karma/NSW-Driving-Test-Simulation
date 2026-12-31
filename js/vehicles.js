@@ -43,7 +43,7 @@ const CARS = (() => {
   const trimDark = M('#16181b', { spec: 0.15, cull: true });
   const rim = M('#b9bec4', { spec: 0.8, power: 96 });
   const headL = M('#fff7da', { unlit: true }), tailL = M('#c3121b', { unlit: true }), plateM = M('#f4f4f0', { spec: 0.2 });
-  function paintMat(hex) { const m = new B.StandardMaterial('paint' + hex, scene); m.diffuseColor = C3.FromHexString(hex); m.specularColor = new C3(0.75, 0.75, 0.75); m.specularPower = 110; m.backFaceCulling = true; return m; }
+  function paintMat(hex) { return M(hex, { rough: 0.38, metal: 0.25, coat: 1, cull: true }); }
 
   function wheelSet(parent) {
     const tyre = B.MeshBuilder.CreateCylinder('tyre', { diameter: 0.64, height: 0.22, tessellation: 20 }, scene); tyre.material = T.rubber; tyre.isVisible = false;
@@ -129,10 +129,10 @@ const CARS = (() => {
   // mirrors: render targets shown on planes; negative x scale makes them read like real mirrors
   const mirrors = [];
   function mirror(w, h, px, py, pz, ry, cpos, cry, fov) {
-    const rt = new B.RenderTargetTexture('rt', { width: 320, height: Math.round(320 * h / w) }, scene, false);
+    const rt = new B.RenderTargetTexture('rt', { width: 320, height: Math.round(320 * h / w) }, scene, false, true, B.Constants.TEXTURETYPE_HALF_FLOAT);
     const mc = new B.FreeCamera('mc', new V3(...cpos), scene); mc.parent = car; mc.rotation.set(0, cry, 0); mc.fov = fov; mc.minZ = 0.3; mc.maxZ = 400; mc.inputs.clear();
     rt.activeCamera = mc; scene.customRenderTargets.push(rt);
-    const m = new B.StandardMaterial('mirrorM', scene); m.emissiveTexture = rt; m.disableLighting = true; m.diffuseColor = C3.Black(); m.fogEnabled = false; m.backFaceCulling = false;
+    rt.gammaSpace = false; const m = new B.PBRMaterial('mirrorM', scene); m.albedoTexture = rt; m.unlit = true; m.fogEnabled = false; m.backFaceCulling = false;
     const p = B.MeshBuilder.CreatePlane('mirror', { width: w, height: h }, scene); p.parent = car; p.position.set(px, py, pz); p.rotation.y = ry; p.scaling.x = -1; p.material = m;
     const fr = B.MeshBuilder.CreateBox('mirrorCase', { width: w + 0.04, height: h + 0.04, depth: 0.05 }, scene); fr.parent = car; fr.position.set(px, py, pz); fr.rotation.y = ry; fr.translate(B.Axis.Z, -0.03, B.Space.LOCAL);
     fr.material = Math.abs(px) > 0.5 ? P_PAINT : T.plastic;
@@ -146,7 +146,7 @@ const CARS = (() => {
   // instrument cluster and centre screen (canvas textures redrawn a few times a second)
   function screen(name, w, h, px, py, pz, rx, ry, cw, ch) {
     const t = new B.DynamicTexture(name, { width: cw, height: ch }, scene, true);
-    const m = new B.StandardMaterial(name + 'M', scene); m.emissiveTexture = t; m.disableLighting = true; m.diffuseColor = C3.Black(); m.specularColor = C3.Black(); m.backFaceCulling = false;
+    const m = new B.PBRMaterial(name + 'M', scene); m.albedoTexture = t; m.unlit = true; m.fogEnabled = false; m.backFaceCulling = false;
     const p = B.MeshBuilder.CreatePlane(name, { width: w, height: h }, scene); p.parent = car; p.position.set(px, py, pz); p.rotation.set(rx, ry, 0); p.material = m; p.scaling.x = -1;
     return t;
   }
